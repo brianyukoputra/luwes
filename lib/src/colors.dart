@@ -251,8 +251,12 @@ abstract final class LContrast {
     return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05);
   }
 
-  /// The candidate that stands out most on [background].
-  static Color best(Color background, List<Color> candidates) {
+  /// The first candidate that is readable on [background], or the one that
+  /// stands out most when none is.
+  static Color readable(Color background, List<Color> candidates) {
+    for (final color in candidates) {
+      if (ratio(color, background) >= text) return color;
+    }
     return candidates.reduce(
       (a, b) => ratio(a, background) >= ratio(b, background) ? a : b,
     );

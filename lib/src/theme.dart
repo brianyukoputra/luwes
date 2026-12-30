@@ -54,9 +54,12 @@ class LTheme {
         ),
         action: action,
         onAction:
-            onAction ?? LContrast.best(action, [surface, ink, white, black]),
+            onAction ??
+            LContrast.readable(action, [surface, ink, white, black]),
         active: active,
-        onActive: onActive ?? LContrast.best(active, [ink, white, black]),
+        onActive:
+            onActive ??
+            LContrast.readable(active, [ink, surface, white, black]),
         focus: grounds.every((g) => LContrast.ratio(base.focus, g) >= 3)
             ? base.focus
             : ink,

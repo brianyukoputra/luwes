@@ -46,6 +46,18 @@ void main() {
     }
   });
 
+  test("text on brand colors uses the brand's own ink where it can", () {
+    const ink = Color(0xFF0C2A36), surface = Color(0xFFEEF5F7);
+    final colors = LTheme(
+      surface: surface,
+      ink: ink,
+      action: const Color(0xFF0B5A78),
+      active: const Color(0xFFFF9C78),
+    ).colors;
+    expect(colors.onActive, ink);
+    expect(colors.onAction, surface);
+  });
+
   test('themes compare by value', () {
     expect(LTheme.spice(), LTheme.spice());
     expect(LTheme.spice(), isNot(LTheme.spiceDark()));
