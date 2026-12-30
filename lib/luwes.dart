@@ -6,6 +6,7 @@ export 'src/bar.dart' hide IconTab;
 export 'src/button.dart';
 export 'src/colors.dart';
 export 'src/icons.dart';
+export 'src/list.dart';
 export 'src/pressable.dart' hide pressedFill;
 export 'src/scope.dart';
 export 'src/screen.dart';
