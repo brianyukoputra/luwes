@@ -12,6 +12,7 @@ export 'src/icons.dart';
 export 'src/list.dart';
 export 'src/message.dart';
 export 'src/pressable.dart' hide pressedFill;
+export 'src/progress.dart';
 export 'src/scope.dart';
 export 'src/screen.dart';
 export 'src/theme.dart';
