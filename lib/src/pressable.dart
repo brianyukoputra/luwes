@@ -69,6 +69,7 @@ class LPressable extends StatefulWidget {
     this.checked,
     this.expanded,
     this.exclusive,
+    this.busy = false,
     this.haptic = LHaptic.press,
     this.corners,
     this.minWidth,
@@ -107,6 +108,9 @@ class LPressable extends StatefulWidget {
   /// Whether only one of its group can be chosen.
   final bool? exclusive;
 
+  /// Ignores presses while keeping keyboard focus, for work in progress.
+  final bool busy;
+
   /// The vibration played when a press is accepted.
   final LHaptic haptic;
 
@@ -142,7 +146,8 @@ class _LPressableState extends State<LPressable>
 
   void _handleDown(PointerDownEvent event) {
     final mouse = event.kind == PointerDeviceKind.mouse;
-    if (!_enabled || (mouse && event.buttons != kPrimaryButton)) return;
+    if (!_enabled || widget.busy) return;
+    if (mouse && event.buttons != kPrimaryButton) return;
     _down = event.position;
     _press.value = 1;
   }
@@ -163,12 +168,13 @@ class _LPressableState extends State<LPressable>
 
   void _activate() {
     final onPressed = widget.onPressed;
-    if (onPressed == null) return;
+    if (onPressed == null || widget.busy) return;
     if (Luwes.of(context).haptics) widget.haptic.play();
     onPressed();
   }
 
   void _activateFromKeyboard(Intent intent) {
+    if (widget.busy) return;
     _press
       ..value = 1
       ..reverse();
