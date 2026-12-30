@@ -2,6 +2,7 @@
 /// from published research.
 library;
 
+export 'src/amount.dart';
 export 'src/bar.dart' hide IconTab;
 export 'src/button.dart';
 export 'src/choices.dart';
