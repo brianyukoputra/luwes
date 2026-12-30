@@ -3,6 +3,7 @@
 library;
 
 export 'src/colors.dart';
+export 'src/icons.dart';
 export 'src/scope.dart';
 export 'src/theme.dart';
 export 'src/tokens.dart';
