@@ -4,6 +4,7 @@ library;
 
 export 'src/amount.dart';
 export 'src/app.dart';
+export 'src/audit.dart' show LAudit;
 export 'src/bar.dart' hide IconTab;
 export 'src/button.dart';
 export 'src/choices.dart';
