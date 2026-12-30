@@ -11,6 +11,9 @@ import 'message.dart';
 import 'scope.dart';
 import 'tokens.dart';
 
+export 'package:flutter/services.dart'
+    show TextCapitalization, TextInputAction, TextInputFormatter, TextInputType;
+
 /// When an [LField] first says that something is wrong.
 enum LValidate {
   /// After the form is submitted, the default.
