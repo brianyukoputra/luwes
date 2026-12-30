@@ -3,12 +3,11 @@ include: package:flutter_lints/flutter.yaml
 analyzer:
   exclude:
     - build/**
-    - android/**
-    - ios/**
-    - web/**
-    - windows/**
-    - macos/**
-    - linux/**
+    - example/build/**
 
-# Additional information about this file can be found at
-# https://dart.dev/guides/language/analysis-options
+linter:
+  rules:
+    directives_ordering: true
+    prefer_single_quotes: true
+    public_member_api_docs: true
+    unawaited_futures: true
