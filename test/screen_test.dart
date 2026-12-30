@@ -76,6 +76,29 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('a long label does not push the tools out of reach', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      LScreen(
+        title: 'Invoices',
+        body: const SizedBox(),
+        tools: [
+          LTool.search(onPressed: () {}),
+          LTool.filter(onPressed: () {}),
+        ],
+        primary: LButton(
+          label: 'Create a new invoice for this client',
+          onPressed: () {},
+        ),
+      ),
+      align: null,
+      size: const Size(430, 932),
+    );
+    expect(tester.getSize(find.byType(LButton)).width, 210);
+  });
+
   testWidgets('every control in the dock is at least 10 mm tall', (
     tester,
   ) async {

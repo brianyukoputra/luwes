@@ -240,7 +240,8 @@ class _Dock extends StatelessWidget {
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 minWidth: least,
-                maxWidth: 320,
+                // A wider button would push the tools out of reach.
+                maxWidth: math.max(least, tools.length > 1 ? 210 : 280),
                 minHeight: LTarget.edge,
               ),
               child: primary,
