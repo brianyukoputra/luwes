@@ -4,6 +4,7 @@ library;
 
 export 'src/bar.dart' hide IconTab;
 export 'src/button.dart';
+export 'src/choices.dart';
 export 'src/colors.dart';
 export 'src/field.dart';
 export 'src/icons.dart';
