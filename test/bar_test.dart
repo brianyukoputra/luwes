@@ -64,4 +64,23 @@ void main() {
     }
     handle.dispose();
   });
+
+  testWidgets('a count is shown and read after the label', (tester) async {
+    final handle = tester.ensureSemantics();
+    await show(
+      tester,
+      LBar(
+        items: const [
+          LBarItem('Invoices', LIcons.receipt, count: 3),
+          LBarItem('Clients', LIcons.person, count: 120),
+        ],
+        current: 1,
+        onSelect: (_) {},
+      ),
+    );
+    expect(find.text('3'), findsOneWidget);
+    expect(find.text('99+'), findsOneWidget);
+    expect(find.bySemanticsLabel('Invoices, 3'), findsOneWidget);
+    handle.dispose();
+  });
 }

@@ -11,13 +11,16 @@ import 'tokens.dart';
 @immutable
 class LBarItem {
   /// Creates a destination.
-  const LBarItem(this.label, this.icon);
+  const LBarItem(this.label, this.icon, {this.count = 0});
 
   /// One word under the icon.
   final String label;
 
   /// Often one of [LIcons].
   final Widget icon;
+
+  /// How many things wait there. Above 0 it shows on the icon.
+  final int count;
 }
 
 /// The main navigation: always visible, with a label under every icon.
@@ -68,6 +71,7 @@ class LBar extends StatelessWidget {
                   child: IconTab(
                     label: item.label,
                     icon: item.icon,
+                    count: item.count,
                     selected: i == current,
                     onPressed: () => onSelect(i),
                   ),
@@ -88,6 +92,7 @@ class IconTab extends StatelessWidget {
     required this.label,
     required this.icon,
     this.selected,
+    this.count = 0,
     required this.onPressed,
   });
 
@@ -99,6 +104,9 @@ class IconTab extends StatelessWidget {
 
   /// Whether this is the current one of a group.
   final bool? selected;
+
+  /// Shown on the icon when above 0.
+  final int count;
 
   /// Called on a press.
   final VoidCallback? onPressed;
@@ -132,6 +140,7 @@ class IconTab extends StatelessWidget {
       width: widthOf(context),
       child: LPressable(
         onPressed: onPressed,
+        label: count > 0 ? '$label, $count' : null,
         selected: selected,
         haptic: outlined ? LHaptic.press : LHaptic.selection,
         corners: corners,
@@ -163,7 +172,7 @@ class IconTab extends StatelessWidget {
                 children: [
                   IconTheme.merge(
                     data: IconThemeData(color: on, size: walking ? 30 : 24),
-                    child: icon,
+                    child: count > 0 ? _Counted(count, icon) : icon,
                   ),
                   Text(
                     label,
@@ -180,6 +189,46 @@ class IconTab extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// An icon with a number on its corner.
+class _Counted extends StatelessWidget {
+  const _Counted(this.count, this.icon);
+
+  final int count;
+  final Widget icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Luwes.of(context);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        icon,
+        PositionedDirectional(
+          start: 13,
+          top: -7,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: theme.colors.danger,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                child: Text(
+                  count > 99 ? '99+' : '$count',
+                  textAlign: TextAlign.center,
+                  style: theme.type.tab.copyWith(color: theme.colors.onDanger),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
