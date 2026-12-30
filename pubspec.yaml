@@ -1,6 +1,21 @@
 name: luwes
 description: A Flutter UI library for comfortable one-handed use, with defaults taken from published research.
-version: 0.0.1
+version: 0.1.0
+topics:
+  - ui
+  - widget
+  - design-system
+  - accessibility
+  - theme
+screenshots:
+  - description: A list of invoices with its buttons at the bottom right.
+    path: doc/images/invoices.png
+  - description: The same screen for the left hand, in a dark theme.
+    path: doc/images/left-hand.png
+  - description: A form that names what is missing.
+    path: doc/images/form.png
+  - description: A deletion that can be undone.
+    path: doc/images/undo.png
 
 environment:
   sdk: ^3.13.0
