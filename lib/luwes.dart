@@ -7,6 +7,7 @@ export 'src/bar.dart' hide IconTab;
 export 'src/button.dart';
 export 'src/choices.dart';
 export 'src/colors.dart';
+export 'src/fan.dart';
 export 'src/field.dart';
 export 'src/icons.dart';
 export 'src/list.dart';
