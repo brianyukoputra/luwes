@@ -186,10 +186,12 @@ class _LMessageHostState extends State<LMessageHost> {
           transitionBuilder: (child, animation) => FadeTransition(
             opacity: animation,
             child: SlideTransition(
-              position: Tween(begin: const Offset(0, 0.4), end: Offset.zero)
-                  .animate(
-                    CurvedAnimation(parent: animation, curve: Curves.easeOut),
-                  ),
+              position: animation.drive(
+                Tween(
+                  begin: const Offset(0, 0.4),
+                  end: Offset.zero,
+                ).chain(CurveTween(curve: Curves.easeOut)),
+              ),
               child: child,
             ),
           ),
