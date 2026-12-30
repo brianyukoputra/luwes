@@ -1,3 +1,7 @@
 /// A Flutter UI library for comfortable one-handed use, with defaults taken
 /// from published research.
 library;
+
+export 'src/colors.dart';
+export 'src/tokens.dart';
+export 'src/type.dart';
