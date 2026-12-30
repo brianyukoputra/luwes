@@ -74,6 +74,7 @@ class LPressable extends StatefulWidget {
     this.corners,
     this.minWidth,
     this.minHeight,
+    this.ringInside = false,
     this.focusNode,
     this.autofocus = false,
   });
@@ -122,6 +123,9 @@ class LPressable extends StatefulWidget {
 
   /// Smallest height. Defaults to [Luwes.targetOf].
   final double? minHeight;
+
+  /// Draws the focus ring inside the edge, for content that is clipped.
+  final bool ringInside;
 
   /// Controls keyboard focus.
   final FocusNode? focusNode;
@@ -242,6 +246,7 @@ class _LPressableState extends State<LPressable>
             onTap: _enabled ? _activate : null,
             child: LFocusRing(
               visible: _focused,
+              inside: widget.ringInside,
               corners: widget.corners,
               child: ConstrainedBox(
                 constraints: BoxConstraints(
@@ -266,12 +271,16 @@ class LFocusRing extends StatelessWidget {
   const LFocusRing({
     super.key,
     required this.visible,
+    this.inside = false,
     this.corners,
     required this.child,
   });
 
   /// Whether the ring shows.
   final bool visible;
+
+  /// Whether it is drawn just inside the child instead of around it.
+  final bool inside;
 
   /// The shape of the child. Defaults to [Luwes.cornersOf].
   final BorderRadius? corners;
@@ -286,6 +295,7 @@ class LFocusRing extends StatelessWidget {
           ? _RingPainter(
               corners ?? Luwes.cornersOf(context),
               Luwes.of(context).colors.focus,
+              inside ? -1.5 : 4.5,
             )
           : null,
       child: child,
@@ -294,15 +304,16 @@ class LFocusRing extends StatelessWidget {
 }
 
 class _RingPainter extends CustomPainter {
-  const _RingPainter(this.corners, this.color);
+  const _RingPainter(this.corners, this.color, this.distance);
 
   final BorderRadius corners;
   final Color color;
+  final double distance;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRRect(
-      corners.toRRect(Offset.zero & size).inflate(4.5),
+      corners.toRRect(Offset.zero & size).inflate(distance),
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
@@ -312,7 +323,7 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingPainter old) =>
-      corners != old.corners || color != old.color;
+      corners != old.corners || color != old.color || distance != old.distance;
 }
 
 /// The color of a filled control while it is pressed or hovered.
