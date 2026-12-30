@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'theme.dart';
 import 'tokens.dart';
+import 'undo.dart';
 
 /// The hand that holds the phone.
 ///
@@ -140,6 +141,10 @@ class Luwes extends StatefulWidget {
   static LStrings stringsOf(BuildContext context) =>
       _maybeOf(context)?.strings ?? const LStrings();
 
+  /// Where [LUndo] keeps its message, or null without a [Luwes].
+  static LMessenger? messengerOf(BuildContext context) =>
+      _maybeOf(context)?.messenger;
+
   /// The smallest height of a control at [context].
   static double targetOf(BuildContext context) => switch (densityOf(context)) {
     LDensity.regular => LTarget.base,
@@ -164,7 +169,15 @@ class Luwes extends StatefulWidget {
   State<Luwes> createState() => _LuwesState();
 }
 
-class _LuwesState extends State<Luwes> {
+class _LuwesState extends State<Luwes> with SingleTickerProviderStateMixin {
+  late final LMessenger _messenger = LMessenger(this);
+
+  @override
+  void dispose() {
+    _messenger.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return _LuwesScope(
@@ -172,6 +185,7 @@ class _LuwesState extends State<Luwes> {
       hand: widget.hand,
       density: widget.density,
       strings: widget.strings,
+      messenger: _messenger,
       child: widget.child,
     );
   }
@@ -183,6 +197,7 @@ class _LuwesScope extends InheritedWidget {
     required this.hand,
     required this.density,
     required this.strings,
+    required this.messenger,
     required super.child,
   });
 
@@ -190,6 +205,7 @@ class _LuwesScope extends InheritedWidget {
   final LHand hand;
   final LDensity density;
   final LStrings strings;
+  final LMessenger messenger;
 
   @override
   bool updateShouldNotify(_LuwesScope old) =>

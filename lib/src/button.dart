@@ -10,7 +10,7 @@ import 'scope.dart';
 import 'stripes.dart';
 import 'tokens.dart';
 
-enum _Kind { primary, quiet, danger }
+enum _Kind { primary, quiet, danger, active }
 
 enum _Phase { rest, working, done }
 
@@ -74,6 +74,20 @@ class LButton extends StatefulWidget {
     this.focusNode,
     this.autofocus = false,
   }) : _kind = _Kind.danger;
+
+  /// The one thing to do on a dark bar, such as undo.
+  const LButton.active({
+    super.key,
+    required this.label,
+    this.icon,
+    required this.onPressed,
+    this.busyLabel,
+    this.doneLabel,
+    this.progress,
+    this.expand = false,
+    this.focusNode,
+    this.autofocus = false,
+  }) : _kind = _Kind.active;
 
   /// A verb with its object, such as "Send invoice".
   final String label;
@@ -170,6 +184,12 @@ class _LButtonState extends State<LButton> {
         on: c.ink,
         ring: c.ink,
         border: c.lineStrong,
+      ),
+      _Kind.active => (
+        fill: c.active,
+        on: c.onActive,
+        ring: c.onActive,
+        border: null,
       ),
       _Kind.danger => (
         fill: c.danger,
@@ -314,6 +334,7 @@ class LIconButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.danger = false,
+    this.color,
     this.focusNode,
   });
 
@@ -329,6 +350,9 @@ class LIconButton extends StatelessWidget {
   /// Whether it deletes something.
   final bool danger;
 
+  /// Color of the icon on a background of its own.
+  final Color? color;
+
   /// Controls keyboard focus.
   final FocusNode? focusNode;
 
@@ -336,11 +360,13 @@ class LIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Luwes.of(context).colors;
     final corners = BorderRadius.circular(LRadius.regular);
-    final color = onPressed == null
-        ? colors.inkMuted
-        : danger
-        ? colors.danger
-        : colors.ink;
+    final color =
+        this.color ??
+        (onPressed == null
+            ? colors.inkMuted
+            : danger
+            ? colors.danger
+            : colors.ink);
     return LPressable(
       onPressed: onPressed,
       label: label,
@@ -349,9 +375,11 @@ class LIconButton extends StatelessWidget {
       builder: (context, state) => DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: corners,
-          color: (danger ? colors.dangerSoft : colors.surfaceSunken).withValues(
-            alpha: state.hovered ? 1 : state.press,
-          ),
+          color: this.color != null
+              ? color.withValues(alpha: 0.16 * state.press)
+              : (danger ? colors.dangerSoft : colors.surfaceSunken).withValues(
+                  alpha: state.hovered ? 1 : state.press,
+                ),
         ),
         child: Center(
           widthFactor: 1,

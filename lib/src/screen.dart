@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'bar.dart';
 import 'scope.dart';
 import 'tokens.dart';
+import 'undo.dart';
 
 /// The frame of a screen: the top is for reading, the bottom is for tapping.
 ///
@@ -128,7 +129,17 @@ class LScreen extends StatelessWidget {
                       ),
                       viewInsets: media.viewInsets.copyWith(bottom: 0),
                     ),
-                    child: _readable(media, body),
+                    child: Stack(
+                      children: [
+                        Positioned.fill(child: _readable(media, body)),
+                        const Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: LMessageHost(),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 _Dock(
