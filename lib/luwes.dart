@@ -2,6 +2,7 @@
 /// from published research.
 library;
 
+export 'src/button.dart';
 export 'src/colors.dart';
 export 'src/icons.dart';
 export 'src/pressable.dart' hide pressedFill;
