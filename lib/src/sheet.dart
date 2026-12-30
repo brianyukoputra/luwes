@@ -266,9 +266,9 @@ class _SheetState<T> extends State<_Sheet<T>> {
 /// For everything that can be taken back, do it and offer [LUndo].
 ///
 /// The safe answer is closest to the thumb, and the other one can only be
-/// pressed after [wait]. Holding people back for a moment made them two to
-/// three times more likely to decide well (Bravo-Lillo et al. 2013,
-/// https://doi.org/10.1145/2501604.2501610).
+/// pressed after [wait]. In security dialogs on computers, holding people back
+/// for a moment made an informed decision two to three times more likely
+/// (Bravo-Lillo et al. 2013, https://doi.org/10.1145/2501604.2501610).
 Future<bool> showLConfirm(
   BuildContext context, {
   required String title,
