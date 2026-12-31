@@ -77,58 +77,73 @@ class SettingsScope extends InheritedWidget {
   bool updateShouldNotify(SettingsScope old) => settings != old.settings;
 }
 
+/// The settings as a screen of the invoice app.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.bar});
 
   final LBar bar;
 
   @override
+  Widget build(BuildContext context) => LScreen(
+    title: 'Settings',
+    bar: bar,
+    body: ListView(
+      padding: const EdgeInsets.all(LSpace.s4),
+      children: const [SettingsControls()],
+    ),
+  );
+}
+
+/// Opens the settings over any screen.
+Future<void> showLook(BuildContext context) => showLSheet<void>(
+  context,
+  title: 'Look',
+  builder: (_) => const SettingsControls(),
+);
+
+class SettingsControls extends StatelessWidget {
+  const SettingsControls({super.key});
+
+  @override
   Widget build(BuildContext context) {
     final scope = SettingsScope.of(context);
     final settings = scope.settings;
-    return LScreen(
-      title: 'Settings',
-      bar: bar,
-      body: ListView(
-        padding: const EdgeInsets.all(LSpace.s4),
-        children: [
-          LSegments<LHand>(
-            label: 'Holding hand',
-            options: const [
-              LOption(LHand.left, 'Left'),
-              LOption(LHand.right, 'Right'),
-            ],
-            value: settings.hand,
-            onChanged: (hand) => scope.change(settings.copyWith(hand: hand)),
-          ),
-          const SizedBox(height: LSpace.s5),
-          LGroup(
-            children: [
-              LSwitch(
-                label: 'Walking mode',
-                hint: 'Buttons grow from 9.2 to 14 mm',
-                value: settings.walking,
-                onChanged: (on) => scope.change(settings.copyWith(walking: on)),
-              ),
-              LSwitch(
-                label: 'Show thumb reach',
-                hint: 'Draws LAudit over the app, in debug mode',
-                value: settings.audit,
-                onChanged: (on) => scope.change(settings.copyWith(audit: on)),
-              ),
-            ],
-          ),
-          const SizedBox(height: LSpace.s5),
-          LChoice<Look>(
-            title: 'Colors',
-            options: [
-              for (final look in Look.values) LOption(look, look.label),
-            ],
-            value: settings.look,
-            onChanged: (look) => scope.change(settings.copyWith(look: look)),
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: LSpace.s5,
+      children: [
+        LSegments<LHand>(
+          label: 'Holding hand',
+          options: const [
+            LOption(LHand.left, 'Left'),
+            LOption(LHand.right, 'Right'),
+          ],
+          value: settings.hand,
+          onChanged: (hand) => scope.change(settings.copyWith(hand: hand)),
+        ),
+        LGroup(
+          children: [
+            LSwitch(
+              label: 'Walking mode',
+              hint: 'Buttons grow from 9.2 to 14 mm',
+              value: settings.walking,
+              onChanged: (on) => scope.change(settings.copyWith(walking: on)),
+            ),
+            LSwitch(
+              label: 'Show thumb reach',
+              hint: 'Draws LAudit over the app, in debug mode',
+              value: settings.audit,
+              onChanged: (on) => scope.change(settings.copyWith(audit: on)),
+            ),
+          ],
+        ),
+        LChoice<Look>(
+          title: 'Colors',
+          options: [for (final look in Look.values) LOption(look, look.label)],
+          value: settings.look,
+          onChanged: (look) => scope.change(settings.copyWith(look: look)),
+        ),
+      ],
     );
   }
 }

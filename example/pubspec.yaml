@@ -1,5 +1,5 @@
 name: luwes_example
-description: Shows every Luwes component in a small invoice app.
+description: A catalog of every Luwes component, and a small invoice app.
 publish_to: none
 version: 1.0.0+1
 
@@ -20,3 +20,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: false
+  fonts:
+    # Only for the code in the catalog.
+    - family: JetBrains Mono
+      fonts:
+        - asset: fonts/JetBrainsMono.ttf
