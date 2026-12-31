@@ -89,6 +89,28 @@ void main() {
     expect(changes, 1);
   });
 
+  testWidgets('a chosen chip has an edge on every background', (tester) async {
+    for (final theme in [LTheme.spice(), LTheme.spiceDark()]) {
+      await show(
+        tester,
+        LChip(label: 'Unpaid', selected: true, onChanged: (_) {}),
+        theme: theme,
+      );
+      await tester.pumpAndSettle();
+      final chip = tester.widget<AnimatedContainer>(
+        find.descendant(
+          of: find.byType(LChip),
+          matching: find.byType(AnimatedContainer),
+        ),
+      );
+      final edge = (chip.decoration! as BoxDecoration).border! as Border;
+      expect(
+        LContrast.ratio(edge.top.color, theme.colors.surface),
+        greaterThanOrEqualTo(LContrast.shape),
+      );
+    }
+  });
+
   testWidgets('screen readers hear the state of each kind', (tester) async {
     final handle = tester.ensureSemantics();
     await show(

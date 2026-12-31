@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'colors.dart';
 import 'icons.dart';
 import 'list.dart';
 import 'pressable.dart';
@@ -451,6 +452,10 @@ class LChip extends StatelessWidget {
         : selected
         ? colors.onActive
         : colors.ink;
+    // An edge that vanishes into the background makes the chip look smaller.
+    final seen =
+        LContrast.ratio(colors.onActive, colors.surface) >= LContrast.shape;
+    final edge = seen ? colors.onActive : colors.active;
     return LPressable(
       onPressed: onChanged == null ? null : () => onChanged!(!selected),
       selected: selected,
@@ -472,7 +477,7 @@ class LChip extends StatelessWidget {
             borderRadius: BorderRadius.circular(LRadius.regular),
             border: Border.all(
               width: 2,
-              color: selected ? colors.onActive : colors.lineStrong,
+              color: selected ? edge : colors.lineStrong,
             ),
           ),
           child: Row(
