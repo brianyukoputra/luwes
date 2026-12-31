@@ -95,7 +95,20 @@ MaterialApp(
 | Look | `LTheme`, `LColors`, `LType`, `LIcons` |
 | Checking | `LAudit` |
 
-The [example](example) is a small invoice app that uses all of them.
+## Try them
+
+The [example](example) is a catalog of every component. Pick a case, change the
+options, and copy the code that makes the same thing. It also holds the small
+invoice app from the pictures above.
+
+| Every component | Cases and options | Code |
+| --- | --- | --- |
+| ![A list of components in groups](doc/images/catalog.png) | ![A button with its cases and options below it](doc/images/component.png) | ![The Dart code of that button](doc/images/code.png) |
+
+```sh
+cd example
+flutter run
+```
 
 ## Your own colors
 
@@ -146,4 +159,5 @@ where the evidence is weak or conflicting.
 ## License
 
 MIT. The bundled font, Plus Jakarta Sans, has its own license in
-[fonts/OFL.txt](fonts/OFL.txt).
+[fonts/OFL.txt](fonts/OFL.txt). So does the code font of the example, in
+[example/fonts/OFL.txt](example/fonts/OFL.txt).

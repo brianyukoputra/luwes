@@ -8,6 +8,8 @@ topics:
   - accessibility
   - theme
 screenshots:
+  - description: A component with its cases and options.
+    path: doc/images/component.png
   - description: A list of invoices with its buttons at the bottom right.
     path: doc/images/invoices.png
   - description: The same screen for the left hand, in a dark theme.
