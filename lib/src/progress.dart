@@ -173,16 +173,17 @@ class LSkeleton extends StatelessWidget {
                       spacing: LSpace.s3,
                       children: [
                         block(44, 44, 14),
-                        Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: LSpace.s2,
-                          children: [
-                            block(i.isEven ? 150 : 120, 14),
-                            block(i.isEven ? 90 : 110, 12),
-                          ],
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: LSpace.s2,
+                            children: [
+                              block(i.isEven ? 150 : 120, 14),
+                              block(i.isEven ? 90 : 110, 12),
+                            ],
+                          ),
                         ),
-                        const Spacer(),
                         block(56, 14),
                       ],
                     ),

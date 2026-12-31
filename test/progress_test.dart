@@ -66,4 +66,13 @@ void main() {
     await show(tester, const LSkeleton(label: 'Loading invoices', rows: 3));
     expect(tester.getSize(find.byType(LSkeleton)).height, LTarget.edge * 3);
   });
+
+  testWidgets('a loading list fits a narrow place', (tester) async {
+    await show(
+      tester,
+      const LSkeleton(label: 'Loading invoices', rows: 2),
+      size: const Size(200, 640),
+    );
+    expect(tester.takeException(), isNull);
+  });
 }
