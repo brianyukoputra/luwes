@@ -340,8 +340,7 @@ class _AuditPainter extends CustomPainter {
       text: TextSpan(
         text: text,
         style: const TextStyle(
-          fontFamily: 'Plus Jakarta Sans',
-          package: 'luwes',
+          fontFamily: 'packages/luwes/Plus Jakarta Sans',
           color: Color(0xFFFFFFFF),
           fontSize: 13,
           fontWeight: FontWeight.w700,

@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 
-const String _family = 'Plus Jakarta Sans';
+// The full name. With TextStyle.package, styles that inherit from this one
+// would look for their own font in this package too.
+const String _family = 'packages/luwes/Plus Jakarta Sans';
 
 TextStyle _style(
   double size,
@@ -9,7 +11,6 @@ TextStyle _style(
   double tracking = 0,
 ]) => TextStyle(
   fontFamily: _family,
-  package: 'luwes',
   fontSize: size,
   height: line / size,
   fontWeight: weight,
@@ -43,8 +44,7 @@ class LType {
   /// The same sizes and weights in another font family.
   factory LType.family(String family, {String? package}) {
     TextStyle swap(TextStyle s) => TextStyle(
-      fontFamily: family,
-      package: package,
+      fontFamily: package == null ? family : 'packages/$package/$family',
       fontSize: s.fontSize,
       height: s.height,
       fontWeight: s.fontWeight,
