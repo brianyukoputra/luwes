@@ -4,10 +4,9 @@ import 'package:luwes/luwes.dart';
 import 'clients.dart';
 import 'data.dart';
 import 'invoices.dart';
-import 'parts.dart';
 import 'settings.dart';
 
-/// Switches between the four main screens.
+/// The invoice app: every component at work together.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -27,7 +26,6 @@ class _HomeScreenState extends State<HomeScreen> {
           items: [
             LBarItem('Invoices', LIcons.receipt, count: book.unpaid.length),
             const LBarItem('Clients', LIcons.person),
-            const LBarItem('Parts', LIcons.star),
             const LBarItem('Settings', LIcons.settings),
           ],
           current: _current,
@@ -36,7 +34,6 @@ class _HomeScreenState extends State<HomeScreen> {
         return switch (_current) {
           0 => InvoicesScreen(bar: bar),
           1 => ClientsScreen(bar: bar),
-          2 => PartsScreen(bar: bar),
           _ => SettingsScreen(bar: bar),
         };
       },

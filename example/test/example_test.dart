@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luwes/luwes.dart';
 import 'package:luwes_example/data.dart';
+import 'package:luwes_example/home.dart';
 import 'package:luwes_example/main.dart';
 import 'package:luwes_example/settings.dart';
 
@@ -14,7 +15,9 @@ void main() {
       ..devicePixelRatio = 1
       ..physicalSize = const Size(430, 932);
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(ExampleApp(settings: settings));
+    await tester.pumpWidget(
+      ExampleApp(settings: settings, home: const HomeScreen()),
+    );
   }
 
   testWidgets('deletes an invoice and brings it back', (tester) async {
@@ -61,7 +64,7 @@ void main() {
       for (final walking in [false, true]) {
         await tester.pumpWidget(const SizedBox());
         await start(tester, Settings(look: look, walking: walking));
-        for (final tab in ['Clients', 'Parts', 'Settings', 'Invoices']) {
+        for (final tab in ['Clients', 'Settings', 'Invoices']) {
           await tester.tap(find.text(tab).last);
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull, reason: '$look $tab');
