@@ -97,6 +97,57 @@ void main() {
     }
   });
 
+  testWidgets('a row scrolled halfway out is not too small', (tester) async {
+    final list = ScrollController();
+    addTearDown(list.dispose);
+    final app = LuwesApp(
+      home: LScreen(
+        title: 'Invoices',
+        body: ListView(
+          controller: list,
+          children: [
+            for (var i = 0; i < 30; i++)
+              LRow(title: 'Invoice $i', onPressed: () {}),
+          ],
+        ),
+      ),
+    );
+    await audit(tester, app);
+    for (final offset in [0.0, 40.0, 50.0, 60.0]) {
+      list.jumpTo(offset);
+      await tester.pumpAndSettle();
+      expect(summary(tester), contains(' 0 under 9.2 mm'), reason: '$offset');
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a small button in a list is still found', (tester) async {
+    await audit(
+      tester,
+      LuwesApp(
+        home: LScreen(
+          title: 'Invoices',
+          body: ListView(
+            children: [
+              const SizedBox(height: 100),
+              Semantics(
+                container: true,
+                label: 'Delete',
+                child: GestureDetector(
+                  onTap: () {},
+                  child: const SizedBox(height: 30),
+                ),
+              ),
+              const SizedBox(height: 2000),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(summary(tester), startsWith('1 targets, 1 under 9.2 mm'));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('never gets in the way of the app', (tester) async {
     var taps = 0;
     await audit(tester, plain(Alignment.center, onTap: () => taps++));

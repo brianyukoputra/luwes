@@ -51,7 +51,12 @@ class LAudit extends StatefulWidget {
 @immutable
 class AuditTarget {
   /// Creates a target.
-  const AuditTarget(this.label, this.rect, {required this.far});
+  const AuditTarget(
+    this.label,
+    this.rect, {
+    required this.far,
+    this.cut = false,
+  });
 
   /// What screen readers call it.
   final String label;
@@ -62,21 +67,26 @@ class AuditTarget {
   /// Whether it is out of comfortable reach.
   final bool far;
 
+  /// Whether only a part of it is in sight because it is scrolled halfway out,
+  /// so that its real size is not known.
+  final bool cut;
+
   /// Its shorter side in millimeters.
   double get millimeters => LTarget.toMillimeters(rect.shortestSide);
 
   /// Whether it is smaller than 9.2 mm.
-  bool get small => rect.shortestSide < LTarget.base - 0.5;
+  bool get small => !cut && rect.shortestSide < LTarget.base - 0.5;
 
   @override
   bool operator ==(Object other) =>
       other is AuditTarget &&
       other.label == label &&
       other.rect == rect &&
-      other.far == far;
+      other.far == far &&
+      other.cut == cut;
 
   @override
-  int get hashCode => Object.hash(label, rect, far);
+  int get hashCode => Object.hash(label, rect, far, cut);
 }
 
 /// Where the thumb is and how far it goes, in logical pixels.
@@ -161,39 +171,54 @@ class _LAuditState extends State<LAudit> {
     final reach = AuditReach(screen.size, widget.hand);
     final targets = <AuditTarget>[];
 
-    void visit(SemanticsNode node, Matrix4 above) {
+    void visit(SemanticsNode node, Matrix4 above, Rect? scroller) {
       final transform = node.transform == null
           ? above
           : above.multiplied(node.transform!);
       final data = node.getSemanticsData();
       final flags = data.flagsCollection;
+      final physical = MatrixUtils.transformRect(transform, node.rect);
+      final rect = Rect.fromLTRB(
+        physical.left / ratio,
+        physical.top / ratio,
+        physical.right / ratio,
+        physical.bottom / ratio,
+      );
       if (data.hasAction(SemanticsAction.tap) &&
           !node.isMergedIntoParent &&
           !flags.isHidden) {
-        final physical = MatrixUtils.transformRect(transform, node.rect);
-        final rect = Rect.fromLTRB(
-          physical.left / ratio,
-          physical.top / ratio,
-          physical.right / ratio,
-          physical.bottom / ratio,
-        );
         // Barriers that cover the whole screen are not aimed at.
         final whole = rect.width >= screen.width && rect.height > 400;
         if (!whole && rect.overlaps(screen)) {
-          targets.add(AuditTarget(data.label, rect, far: !reach.covers(rect)));
+          targets.add(
+            AuditTarget(
+              data.label,
+              rect,
+              far: !reach.covers(rect),
+              cut: scroller != null && _cutBy(scroller, rect),
+            ),
+          );
         }
       }
       if (!node.mergeAllDescendantsIntoThisNode) {
+        final scrolls =
+            data.scrollPosition != null &&
+            data.scrollExtentMin != data.scrollExtentMax;
         node.visitChildren((child) {
-          visit(child, transform);
+          visit(child, transform, scrolls ? rect : scroller);
           return true;
         });
       }
     }
 
-    visit(root, Matrix4.identity());
+    visit(root, Matrix4.identity(), null);
     return targets;
   }
+
+  /// Whether the shorter side of [rect] ends at an edge of [scroller].
+  static bool _cutBy(Rect scroller, Rect rect) => rect.width >= rect.height
+      ? rect.top <= scroller.top + 0.5 || rect.bottom >= scroller.bottom - 0.5
+      : rect.left <= scroller.left + 0.5 || rect.right >= scroller.right - 0.5;
 
   @override
   Widget build(BuildContext context) {
