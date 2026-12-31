@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'beside.dart';
 import 'icons.dart';
 import 'pressable.dart';
 import 'scope.dart';
@@ -107,6 +108,22 @@ class LRow extends StatelessWidget {
     final colors = theme.colors;
     final walking = Luwes.densityOf(context) == LDensity.walking;
     final height = walking ? LTarget.walking : LTarget.edge;
+    final strong = theme.type.body.copyWith(
+      color: colors.ink,
+      fontWeight: FontWeight.w700,
+    );
+    final words = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: strong),
+        if (subtitle != null)
+          Text(
+            subtitle!,
+            style: theme.type.caption.copyWith(color: colors.inkMuted),
+          ),
+      ],
+    );
     final content = Padding(
       padding: EdgeInsets.fromLTRB(
         LSpace.s4,
@@ -123,34 +140,20 @@ class LRow extends StatelessWidget {
               child: leading!,
             ),
           Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: theme.type.body.copyWith(
-                    color: colors.ink,
-                    fontWeight: FontWeight.w700,
+            child: value == null
+                ? words
+                : Beside(
+                    gap: LSpace.s3,
+                    after: Text(
+                      value!,
+                      textAlign: TextAlign.end,
+                      style: strong.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    child: words,
                   ),
-                ),
-                if (subtitle != null)
-                  Text(
-                    subtitle!,
-                    style: theme.type.caption.copyWith(color: colors.inkMuted),
-                  ),
-              ],
-            ),
           ),
-          if (value != null)
-            Text(
-              value!,
-              style: theme.type.body.copyWith(
-                color: colors.ink,
-                fontWeight: FontWeight.w700,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
           if (chevron)
             IconTheme.merge(
               data: IconThemeData(color: colors.inkMuted, size: 20),

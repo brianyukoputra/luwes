@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luwes/luwes.dart';
 
@@ -13,6 +14,78 @@ void main() {
     expect(tester.getSize(find.byType(LRow)).height, LTarget.edge);
     await show(tester, row, density: LDensity.walking);
     expect(tester.getSize(find.byType(LRow)).height, LTarget.walking);
+  });
+
+  testWidgets('a short value leaves the rest of the row to the title', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      const LRow(title: 'Harbor City Library of Music', value: r'$5'),
+    );
+    final title = tester.getRect(find.text('Harbor City Library of Music'));
+    final value = tester.getRect(find.text(r'$5'));
+    expect(title.width, greaterThan(195));
+    expect(value.right, 390 - LSpace.s4);
+    expect(value.center.dy, title.center.dy);
+  });
+
+  testWidgets('a long value wraps and gets half of the row at most', (
+    tester,
+  ) async {
+    const long = 'English, as it is written in the United Kingdom';
+    await show(
+      tester,
+      const LRow(
+        leading: LAvatar('Language'),
+        title: 'Language',
+        value: long,
+        chevron: true,
+      ),
+      size: const Size(320, 640),
+    );
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.text(long)).width, lessThan(120));
+    expect(tester.getSize(find.text(long)).height, greaterThan(24));
+  });
+
+  testWidgets('a row survives very large text and right-to-left', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(3)),
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: LRow(
+            title: 'Lantern Studio',
+            value: r'$6,500',
+            onPressed: () {},
+          ),
+        ),
+      ),
+      size: const Size(320, 640),
+    );
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getRect(find.text(r'$6,500')).right,
+      lessThan(tester.getRect(find.text('Lantern Studio')).left),
+    );
+  });
+
+  testWidgets('a row can be measured before it is laid out', (tester) async {
+    await show(
+      tester,
+      const IntrinsicHeight(
+        child: IntrinsicWidth(
+          child: LRow(title: 'Lantern Studio', value: r'$6,500'),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byType(LRow)).height, LTarget.edge);
+    expect(tester.getSize(find.text('Lantern Studio')).height, 24);
   });
 
   testWidgets('the row and its trailing button are separate targets', (

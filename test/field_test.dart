@@ -181,6 +181,48 @@ void main() {
     expect(focused(), isTrue);
   });
 
+  testWidgets('a unit keeps its width and leaves the rest to the text', (
+    tester,
+  ) async {
+    await show(tester, LField(label: 'Weight', before: '±', after: 'kg'));
+    final text = tester.getRect(input);
+    expect(tester.getRect(find.text('±')).right, text.left - LSpace.s2);
+    expect(tester.getRect(find.text('kg')).left, text.right + LSpace.s2);
+    expect(tester.getRect(find.text('kg')).right, 390 - LSpace.s4);
+  });
+
+  testWidgets('a unit can change while people type', (tester) async {
+    final text = TextEditingController();
+    addTearDown(text.dispose);
+    for (final (before, after) in const [
+      (null, null),
+      (r'$', null),
+      (r'$', 'an hour'),
+      (null, 'an hour'),
+      (null, null),
+    ]) {
+      await show(
+        tester,
+        LField(label: 'Price', controller: text, before: before, after: after),
+      );
+      await tester.enterText(input, '${text.text}5');
+      await tester.pump();
+      expect(tester.takeException(), isNull, reason: '$before $after');
+      expect(find.text(r'$'), before == null ? findsNothing : findsOneWidget);
+    }
+    expect(text.text, '55555');
+  });
+
+  testWidgets('a long unit never pushes the text out', (tester) async {
+    const long = 'for every hour that somebody works on it';
+    await show(tester, LField(label: 'Price', before: long, after: long));
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(input).width, greaterThan(70));
+    await tester.enterText(input, '120');
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a secret can be shown and hidden', (tester) async {
     await show(tester, LField(label: 'Password', secret: true));
     bool hidden() => tester.widget<EditableText>(input).obscureText;

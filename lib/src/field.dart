@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'beside.dart';
 import 'button.dart';
 import 'editing.dart';
 import 'icons.dart';
@@ -241,9 +242,16 @@ class _LFieldState extends FormFieldState<String>
     );
     final many = widget.lines > 1;
 
-    Widget unit(String text) => ExcludeSemantics(
-      child: Text(text, style: style.copyWith(color: colors.inkMuted)),
-    );
+    Widget? unit(String? text) => text == null
+        ? null
+        : ExcludeSemantics(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: style.copyWith(color: colors.inkMuted),
+            ),
+          );
 
     final editable = EditableText(
       key: editableTextKey,
@@ -324,14 +332,12 @@ class _LFieldState extends FormFieldState<String>
                         horizontal: LSpace.s4,
                         vertical: LSpace.s4,
                       ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: LSpace.s2,
-                        children: [
-                          if (widget.before != null) unit(widget.before!),
-                          Expanded(child: editable),
-                          if (widget.after != null) unit(widget.after!),
-                        ],
+                      child: Beside(
+                        gap: LSpace.s2,
+                        top: true,
+                        before: unit(widget.before),
+                        after: unit(widget.after),
+                        child: editable,
                       ),
                     ),
                   ),
