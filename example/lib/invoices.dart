@@ -2,7 +2,34 @@ import 'package:flutter/widgets.dart';
 import 'package:luwes/luwes.dart';
 
 import 'clients.dart';
+import 'copy.dart';
 import 'data.dart';
+
+/// Invoices on one card. Each one opens when it is pressed.
+class InvoiceGroup extends StatelessWidget {
+  const InvoiceGroup(this.invoices, {super.key, this.title, this.named = true});
+
+  final List<Invoice> invoices;
+  final String? title;
+
+  /// Whether each row says who the client is.
+  final bool named;
+
+  @override
+  Widget build(BuildContext context) => LGroup(
+    title: title,
+    children: [
+      for (final invoice in invoices)
+        LRow(
+          title: named ? invoice.client : invoice.note,
+          subtitle: named ? invoice.note : null,
+          value: money(invoice.amount),
+          onPressed: () => Navigator.of(context)
+              .push(LPageRoute<void>(builder: (_) => InvoiceScreen(invoice))),
+        ),
+    ],
+  );
+}
 
 class InvoicesScreen extends StatefulWidget {
   const InvoicesScreen({super.key, required this.bar});
@@ -35,22 +62,12 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
     ),
   );
 
+  void _open(Widget screen) =>
+      Navigator.of(context).push(LPageRoute<void>(builder: (_) => screen));
+
   @override
   Widget build(BuildContext context) {
     final theme = Luwes.of(context);
-    Widget group(String title, List<Invoice> invoices) => LGroup(
-      title: title,
-      children: [
-        for (final invoice in invoices)
-          LRow(
-            title: invoice.client,
-            subtitle: invoice.note,
-            value: money(invoice.amount),
-            onPressed: () => Navigator.of(context)
-                .push(LPageRoute<void>(builder: (_) => InvoiceScreen(invoice))),
-          ),
-      ],
-    );
     return LScreen(
       title: 'Invoices',
       status: 'Saved 9:41',
@@ -59,14 +76,15 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       primary: LFan(
         label: 'New',
         items: [
-          LFanItem('Invoice', LIcons.receipt, onPressed: () {}),
-          LFanItem('Proposal', LIcons.tag, onPressed: () {}),
+          LFanItem(
+            'Invoice',
+            LIcons.receipt,
+            onPressed: () => _open(const NewInvoiceScreen()),
+          ),
           LFanItem(
             'Client',
             LIcons.person,
-            onPressed: () => Navigator.of(
-              context,
-            ).push(LPageRoute<void>(builder: (_) => const NewClientScreen())),
+            onPressed: () => _open(const NewClientScreen()),
           ),
         ],
       ),
@@ -97,10 +115,11 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                 LSpace.s4,
               ),
               children: [
-                if (book.unpaid.isNotEmpty) group('Unpaid', book.unpaid),
+                if (book.unpaid.isNotEmpty)
+                  InvoiceGroup(book.unpaid, title: 'Unpaid'),
                 if (_showPaid && book.paid.isNotEmpty) ...[
                   const SizedBox(height: LSpace.s5),
-                  group('Recently paid', book.paid),
+                  InvoiceGroup(book.paid, title: 'Recently paid'),
                 ],
               ],
             ),
@@ -108,13 +127,48 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
   }
 }
 
-class InvoiceScreen extends StatelessWidget {
+class InvoiceScreen extends StatefulWidget {
   const InvoiceScreen(this.invoice, {super.key});
 
   final Invoice invoice;
 
-  void _more(BuildContext context) {
-    final navigator = Navigator.of(context);
+  @override
+  State<InvoiceScreen> createState() => _InvoiceScreenState();
+}
+
+class _InvoiceScreenState extends State<InvoiceScreen> {
+  /// What happened after copying the link.
+  String? _copied;
+
+  Future<void> _copyLink() async {
+    final done = await copy('https://example.com/invoices/42');
+    if (!mounted) return;
+    setState(
+      () => _copied = done
+          ? 'The link is copied.'
+          : 'This browser did not let the page copy the link.',
+    );
+  }
+
+  void _markPaid() {
+    book.markPaid(widget.invoice);
+    Navigator.of(context).pop();
+  }
+
+  Future<void> _pay() async {
+    final invoice = widget.invoice;
+    final sure = await showLConfirm(
+      context,
+      title: 'Pay ${money(invoice.amount)} to ${invoice.client}?',
+      consequence:
+          'The money leaves your account at once and cannot be called back.',
+      confirmLabel: 'Pay ${money(invoice.amount)}',
+    );
+    if (sure && mounted) _markPaid();
+  }
+
+  void _more() {
+    final invoice = widget.invoice;
     showLActions(
       context,
       title: '${invoice.client}, ${money(invoice.amount)}',
@@ -131,25 +185,23 @@ class InvoiceScreen extends StatelessWidget {
               message: '${invoice.client} invoice deleted',
               onUndo: restore,
             );
-            navigator.pop();
+            Navigator.of(context).pop();
           },
         ),
         if (!invoice.paid)
           LAction(
             label: 'Mark as paid',
             icon: LIcons.check,
-            onPressed: () {
-              book.markPaid(invoice);
-              navigator.pop();
-            },
+            onPressed: _markPaid,
           ),
-        LAction(label: 'Copy link', icon: LIcons.copy, onPressed: () {}),
+        LAction(label: 'Copy link', icon: LIcons.copy, onPressed: _copyLink),
       ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final invoice = widget.invoice;
     final theme = Luwes.of(context);
     return LScreen(
       title: invoice.client,
@@ -157,13 +209,7 @@ class InvoiceScreen extends StatelessWidget {
         money(invoice.amount),
         style: theme.type.figure.copyWith(color: theme.colors.ink),
       ),
-      tools: [
-        LTool(
-          label: 'More',
-          icon: LIcons.more,
-          onPressed: () => _more(context),
-        ),
-      ],
+      tools: [LTool(label: 'More', icon: LIcons.more, onPressed: _more)],
       primary: LButton(
         label: 'Remind',
         icon: LIcons.bell,
@@ -176,6 +222,10 @@ class InvoiceScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(LSpace.s4, 0, LSpace.s4, LSpace.s4),
         children: [
+          if (_copied case final copied?) ...[
+            LNotice(message: copied),
+            const SizedBox(height: LSpace.s4),
+          ],
           Align(
             alignment: Alignment.centerLeft,
             child: LBadge(
@@ -199,25 +249,115 @@ class InvoiceScreen extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: LSpace.s5),
-          LNotice(
-            title: 'Payment is final',
-            message: 'Money sent to a bank account cannot be called back.',
-            tone: LTone.neutral,
-            action: LButton.quiet(
-              label: 'Pay now',
-              onPressed: () => showLConfirm(
-                context,
-                title: 'Pay ${money(invoice.amount)} to ${invoice.client}?',
-                consequence:
-                    'The money leaves your account at once and cannot be '
-                    'called back.',
-                confirmLabel: 'Pay ${money(invoice.amount)}',
+          if (!invoice.paid) ...[
+            const SizedBox(height: LSpace.s5),
+            LNotice(
+              title: 'Payment is final',
+              message: 'Money sent to a bank account cannot be called back.',
+              action: LButton.quiet(
+                label: 'Pay now',
+                onPressed: () {
+                  _pay();
+                },
               ),
             ),
-          ),
+          ],
         ],
       ),
     );
   }
+}
+
+class NewInvoiceScreen extends StatefulWidget {
+  const NewInvoiceScreen({super.key, this.client = ''});
+
+  /// Filled in already when it opens from a client.
+  final String client;
+
+  @override
+  State<NewInvoiceScreen> createState() => _NewInvoiceScreenState();
+}
+
+class _NewInvoiceScreenState extends State<NewInvoiceScreen> {
+  late final TextEditingController _client = TextEditingController(
+    text: widget.client,
+  );
+  final TextEditingController _amount = TextEditingController();
+  int _days = 14;
+
+  @override
+  void dispose() {
+    _client.dispose();
+    _amount.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    if (!mounted) return;
+    book.add(
+      Invoice(
+        _client.text.trim(),
+        int.parse(_amount.text),
+        'Due in $_days days',
+      ),
+    );
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) => LForm(
+    onSubmit: _save,
+    builder: (context, submit) => LScreen(
+      title: 'New invoice',
+      primary: LButton(
+        label: 'Save invoice',
+        busyLabel: 'Saving',
+        onPressed: submit,
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          LSpace.s4,
+          LSpace.s2,
+          LSpace.s4,
+          LSpace.s4,
+        ),
+        child: Column(
+          spacing: LSpace.s5,
+          children: [
+            LField(
+              label: 'Client name',
+              controller: _client,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
+              validate: (value) =>
+                  value.trim().isEmpty ? 'Enter the client name' : null,
+            ),
+            LField(
+              label: 'Amount',
+              controller: _amount,
+              before: r'$',
+              keyboardType: TextInputType.number,
+              validate: (value) => (int.tryParse(value) ?? 0) > 0
+                  ? null
+                  : 'Enter a whole number, such as 1500',
+            ),
+            LGroup(
+              children: [
+                LStepper(
+                  label: 'Time to pay',
+                  value: _days,
+                  min: 7,
+                  max: 90,
+                  step: 7,
+                  format: (value) => '$value days',
+                  onChanged: (value) => setState(() => _days = value),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

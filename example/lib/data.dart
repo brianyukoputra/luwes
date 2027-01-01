@@ -55,6 +55,11 @@ class Book extends ChangeNotifier {
       if (i.paid) i,
   ];
 
+  List<Invoice> of(String client) => [
+    for (final i in _all)
+      if (i.client == client) i,
+  ];
+
   int get total => unpaid.fold(0, (sum, i) => sum + i.amount);
 
   /// Removes an invoice and returns what puts it back.
@@ -73,6 +78,12 @@ class Book extends ChangeNotifier {
     notifyListeners();
   }
 
+  void add(Invoice invoice) {
+    _all.insert(0, invoice);
+    if (!clients.contains(invoice.client)) addClient(invoice.client);
+    notifyListeners();
+  }
+
   void addClient(String name) {
     clients
       ..add(name)
@@ -81,4 +92,4 @@ class Book extends ChangeNotifier {
   }
 }
 
-final Book book = Book();
+Book book = Book();

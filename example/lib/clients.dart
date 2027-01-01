@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:luwes/luwes.dart';
 
 import 'data.dart';
+import 'invoices.dart';
 
 class ClientsScreen extends StatelessWidget {
   const ClientsScreen({super.key, required this.bar});
@@ -25,13 +26,52 @@ class ClientsScreen extends StatelessWidget {
           LGroup(
             children: [
               for (final name in book.clients)
-                LRow(leading: LAvatar(name), title: name),
+                LRow(
+                  leading: LAvatar(name),
+                  title: name,
+                  chevron: true,
+                  onPressed: () => Navigator.of(
+                    context,
+                  ).push(LPageRoute<void>(builder: (_) => ClientScreen(name))),
+                ),
             ],
           ),
         ],
       ),
     );
   }
+}
+
+/// One client and every invoice they got.
+class ClientScreen extends StatelessWidget {
+  const ClientScreen(this.name, {super.key});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: book,
+    builder: (context, _) => LScreen(
+      title: name,
+      primary: LButton(
+        label: 'New invoice',
+        icon: LIcons.plus,
+        onPressed: () => Navigator.of(context).push(
+          LPageRoute<void>(builder: (_) => NewInvoiceScreen(client: name)),
+        ),
+      ),
+      body: book.of(name).isEmpty
+          ? const LEmpty(
+              icon: LIcons.receipt,
+              title: 'No invoices yet',
+              message: 'Invoices you send to this client will be listed here.',
+            )
+          : ListView(
+              padding: const EdgeInsets.all(LSpace.s4),
+              children: [InvoiceGroup(book.of(name), named: false)],
+            ),
+    ),
+  );
 }
 
 class NewClientScreen extends StatefulWidget {
