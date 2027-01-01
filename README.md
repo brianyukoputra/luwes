@@ -97,9 +97,9 @@ MaterialApp(
 
 ## Try them
 
-The [example](example) is a catalog of every component. Pick a case, change the
-options, and copy the code that makes the same thing. It also holds the small
-invoice app from the pictures above.
+The [example](example) is a catalog of every component. Pick a case, press it to
+see what it calls, change the options, and copy the code that makes the same
+thing. It also holds the small invoice app from the pictures above.
 
 | Every component | Cases and options | Code |
 | --- | --- | --- |
