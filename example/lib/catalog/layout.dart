@@ -1,70 +1,58 @@
-import 'package:flutter/widgets.dart';
 import 'package:luwes/luwes.dart';
 
 import 'part.dart';
-import 'small_screen.dart';
-
-const _places = [
-  ('Invoices', LIcons.receipt, 'receipt'),
-  ('Clients', LIcons.person, 'person'),
-  ('Calendar', LIcons.calendar, 'calendar'),
-  ('Reports', LIcons.chart, 'chart'),
-  ('Settings', LIcons.settings, 'settings'),
-];
+import 'sample.dart';
 
 final layoutParts = PartGroup('Layout', [
   Part(
     name: 'LScreen',
     about: 'The frame of a screen: read at the top, tap at the bottom.',
-    options: const [
-      Words('title', 'What the screen is about', 'Invoices'),
-      Words('status', 'A short note on the far side of the bar'),
-      Flag('header', 'More to read under the title', start: true),
-      Amount('tools', 'Up to two small actions', 1, max: 2),
-      Flag('primary', 'The main action, closest to the thumb', start: true),
-      Flag('bar', 'The main navigation', start: true),
-      Flag(
-        'showBack',
-        'Adds Back when there is a screen to go back to',
-        start: true,
-      ),
-      Note('body', 'The content. It scrolls between the title and the dock.'),
-    ],
-    cases: const [
-      Case('Main screen', 'One of the places in the navigation.'),
-      Case('Detail', 'Opened from a list. Back sits near the thumb.', {
-        'title': 'Jasmine Clinic',
-        'bar': false,
-      }),
-      Case('Form', 'One thing to finish, so there is no navigation.', {
-        'title': 'New client',
-        'header': false,
-        'tools': 0,
-        'bar': false,
-      }),
-      Case('Reading', 'Only text, so Back is all it needs.', {
-        'title': 'Terms',
-        'header': false,
-        'tools': 0,
-        'primary': false,
-        'bar': false,
-      }),
-    ],
-    show: (context, v) =>
-        SmallScreen(opened: !v.on('bar'), child: sampleScreen(v)),
-    code: (v) => call('LScreen', [
-      arg('title', quote(v.text('title'))),
-      if (v.on('header')) 'header: Text(sum)',
-      if (v.number('tools') > 0)
-        'tools: ${items(['LTool.filter(onPressed: filter)', 'LTool.search(onPressed: search)'].sublist(0, v.number('tools')))}',
-      if (v.on('primary'))
-        'primary: ${call('LButton', ["label: 'New'", 'icon: LIcons.plus', 'onPressed: create'])}',
-      if (v.on('bar'))
-        'bar: ${call('LBar', ['items: places', 'current: 0', 'onSelect: go'])}',
-      arg('status', v.quoted('status')),
-      if (!v.on('showBack')) 'showBack: false',
-      'body: ListView(children: rows)',
-    ]),
+    place: Place.screen,
+    options: frameOptions,
+    cases: const [mainScreen, detailScreen, formScreen, readingScreen],
+    show: (context, v) => SampleApp(v),
+    code: (v) {
+      final body = v.text('body');
+      final tools = body == 'list'
+          ? [
+              'LTool.filter(onPressed: filter)',
+              'LTool.search(onPressed: search)',
+            ]
+          : [
+              call('LTool', [
+                "label: 'Star'",
+                'icon: LIcons.star',
+                'onPressed: star',
+              ]),
+              call('LTool', [
+                "label: 'Larger'",
+                'icon: LIcons.plus',
+                'onPressed: enlarge',
+              ]),
+            ];
+      return call('LScreen', [
+        arg('title', quote(v.text('title'))),
+        if (v.on('header')) 'header: Text(sum)',
+        if (v.number('tools') > 0)
+          'tools: ${items(tools.sublist(0, v.number('tools')))}',
+        if (v.on('primary'))
+          'primary: ${call('LButton', switch (body) {
+            'list' => ["label: 'New'", 'icon: LIcons.plus', 'onPressed: create'],
+            'details' => ["label: 'Remind'", 'icon: LIcons.bell', 'onPressed: remind'],
+            'fields' => ["label: 'Save client'", 'onPressed: submit'],
+            _ => ["label: 'Agree'", 'onPressed: agree'],
+          })}',
+        if (v.on('bar'))
+          'bar: ${call('LBar', ['items: places', 'current: 0', 'onSelect: go'])}',
+        arg('status', v.quoted('status')),
+        if (!v.on('showBack')) 'showBack: false',
+        'body: ListView(children: ${switch (body) {
+          'list' => 'rows',
+          'text' => 'paragraphs',
+          _ => body,
+        }})',
+      ]);
+    },
     why:
         'Moving controls toward the thumb improves reach on a 5.9 inch phone. '
         'Buschek, Hackenschmied & Alt, 2017.',
@@ -93,14 +81,14 @@ final layoutParts = PartGroup('Layout', [
     show: (context, v) => LBar(
       items: [
         for (final (i, (label, icon, _))
-            in _places.take(v.number('items')).indexed)
+            in places.take(v.number('items')).indexed)
           LBarItem(label, icon, count: i == 0 ? v.number('count') : 0),
       ],
       current: _current(v),
-      onSelect: (index) => v.set('current', index),
+      onSelect: (index) => v.change('current', index, call: 'onSelect'),
     ),
     code: (v) => call('LBar', [
-      'items: ${items([for (final (i, (label, _, icon)) in _places.take(v.number('items')).indexed) "LBarItem('$label', LIcons.$icon${i == 0 && v.number('count') > 0 ? ', count: ${v.number('count')}' : ''})"], constant: true)}',
+      'items: ${items([for (final (i, (label, _, icon)) in places.take(v.number('items')).indexed) "LBarItem('$label', LIcons.$icon${i == 0 && v.number('count') > 0 ? ', count: ${v.number('count')}' : ''})"], constant: true)}',
       'current: ${_current(v)}',
       'onSelect: go',
     ]),
@@ -134,7 +122,7 @@ final layoutParts = PartGroup('Layout', [
       }),
     ],
     show: (context, v) {
-      final press = v.on('onPressed') ? () {} : null;
+      final press = v.callback('onPressed');
       final label = v.maybe('label');
       return switch (v.text('constructor')) {
         '.search' => LTool.search(label: label, onPressed: press),
@@ -158,55 +146,3 @@ final layoutParts = PartGroup('Layout', [
 ]);
 
 int _current(Values v) => v.number('current').clamp(0, v.number('items') - 1);
-
-/// A list of invoices in the frame that [v] describes.
-Widget sampleScreen(Values v) => Builder(
-  builder: (context) {
-    final theme = Luwes.of(context);
-    return LScreen(
-      title: v.text('title'),
-      header: v.on('header')
-          ? Text(
-              r'$18,450',
-              style: theme.type.figure.copyWith(color: theme.colors.ink),
-            )
-          : null,
-      tools: [
-        LTool.filter(onPressed: () {}),
-        LTool.search(onPressed: () {}),
-      ].sublist(0, v.number('tools')),
-      primary: v.on('primary')
-          ? LButton(label: 'New', icon: LIcons.plus, onPressed: () {})
-          : null,
-      bar: v.on('bar')
-          ? LBar(
-              items: [
-                for (final (label, icon, _) in _places.take(4))
-                  LBarItem(label, icon),
-              ],
-              current: 0,
-              onSelect: (_) {},
-            )
-          : null,
-      status: v.maybe('status'),
-      showBack: v.on('showBack'),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: LSpace.s4),
-        children: [
-          LGroup(
-            children: [
-              for (final (client, note, amount) in const [
-                ('Lantern Studio', 'Due tomorrow', r'$6,500'),
-                ('Jasmine Clinic', 'Due January 12', r'$4,250'),
-                ('Daylight Store', 'Seen 2 days ago', r'$3,900'),
-                ('Harbor Library', 'Sent yesterday', r'$2,300'),
-                ('Copper Garage', 'Sent 3 days ago', r'$1,500'),
-              ])
-                LRow(title: client, subtitle: note, value: amount),
-            ],
-          ),
-        ],
-      ),
-    );
-  },
-);

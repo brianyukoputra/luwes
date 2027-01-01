@@ -1,11 +1,11 @@
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
 import 'package:luwes/luwes.dart';
 
 import '../settings.dart';
 import 'code_view.dart';
 import 'part.dart';
+import 'shrinking_header.dart';
+import 'whole_screen.dart';
 
 /// One component: live at the top, then its cases, options and code.
 class PartScreen extends StatefulWidget {
@@ -31,16 +31,51 @@ class _PartScreenState extends State<PartScreen> {
         option.name: TextEditingController(text: _values.text(option.name)),
   };
 
+  /// What the component did last, and how many times in a row.
+  String? _said;
+  int _times = 0;
+
+  /// How often it did anything.
+  int _count = 0;
+
+  /// How many cases were opened. Each one starts with a new component, so that
+  /// work in progress never blocks the next case.
+  int _round = 0;
+
+  final ScrollController _page = ScrollController();
+
   Values _of(Case example) => Values(_part.options, example.changes);
 
-  void _set(String name, Object value) =>
-      setState(() => _values = _values.changed(name, value));
+  void _set(String name, Object value) => setState(() {
+    _values = _values.changed(name, value);
+    _said = null;
+  });
+
+  void _tell(String what) {
+    // An offer to undo can outlive this page.
+    if (!mounted) return;
+    setState(() {
+      _times = what == _said ? _times + 1 : 1;
+      _said = what;
+      _count++;
+    });
+  }
 
   void _open(Case example) {
-    setState(() => _values = _of(example));
+    setState(() {
+      _values = _of(example);
+      _said = null;
+      _round++;
+    });
     for (final MapEntry(key: name, value: field) in _texts.entries) {
       field.text = _values.text(name);
     }
+    // All of the component is in sight there.
+    _page.animateTo(
+      0,
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+    );
   }
 
   @override
@@ -48,6 +83,7 @@ class _PartScreenState extends State<PartScreen> {
     for (final field in _texts.values) {
       field.dispose();
     }
+    _page.dispose();
     super.dispose();
   }
 
@@ -55,68 +91,116 @@ class _PartScreenState extends State<PartScreen> {
   Widget build(BuildContext context) {
     final theme = Luwes.of(context);
     final muted = theme.type.body.copyWith(color: theme.colors.inkMuted);
-    final live = _part.show(context, _values.bound(_set));
+    final live = KeyedSubtree(
+      key: ValueKey(_round),
+      child: _part.show(context, _values.bound(_set, _tell)),
+    );
     final example = _part.cases
-        .where((example) => _of(example).matches(_values))
+        .where((example) => _of(example) == _values)
         .firstOrNull;
-    final code = _part.code(_values);
     final next = widget.next;
+    final inDock = _part.place == Place.dock;
+    // The keyboard leaves little room, so the other buttons wait.
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final said = _said;
 
     return LScreen(
       title: _part.name,
-      header: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: LSpace.s3,
-        children: [
-          Text(_part.about, style: muted),
-          _Stage(
-            child: _part.inDock
-                ? Text(
-                    'It is live at the bottom of this screen, where it '
-                    'belongs.',
-                    textAlign: TextAlign.center,
-                    style: muted,
-                  )
-                : live,
-          ),
-        ],
-      ),
+      showBack: !typing,
       tools: [
-        LTool(
-          label: 'Look',
-          icon: LIcons.settings,
-          onPressed: () => showLook(context),
-        ),
+        if (!typing)
+          LTool(
+            label: 'Look',
+            icon: LIcons.settings,
+            onPressed: () => showLook(context),
+          ),
       ],
-      primary: _part.inDock
+      primary: inDock
           ? live
-          : next == null
+          : typing || next == null
           ? null
           : LButton(label: 'Next', icon: LIcons.forward, onPressed: next),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(LSpace.s4, 0, LSpace.s4, LSpace.s6),
-        children: [
-          _Section('Cases', [
-            Wrap(
-              spacing: LSpace.s2,
+      body: CustomScrollView(
+        controller: _page,
+        slivers: [
+          ShrinkingHeader(
+            child: _Stage(
+              line: _part.place == Place.screen
+                  ? null
+                  : said == null
+                  ? _Line(_part.idle(_values))
+                  : _Line(
+                      _times == 1 ? said : '$said, $_times times',
+                      call: _count,
+                    ),
+              child: switch (_part.place) {
+                Place.stage => live,
+                Place.dock => Text(
+                  'It is live at the bottom of this screen, where it belongs.',
+                  textAlign: TextAlign.center,
+                  style: muted,
+                ),
+                Place.screen => WholeScreen(name: _part.name, child: live),
+              },
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              LSpace.s4,
+              LSpace.s1,
+              LSpace.s4,
+              LSpace.s6,
+            ),
+            sliver: SliverList.list(
               children: [
-                for (final each in _part.cases)
-                  LChip(
-                    label: each.label,
-                    selected: each == example,
-                    onChanged: (_) => _open(each),
+                Semantics(
+                  header: true,
+                  child: Text('Cases', style: theme.type.label),
+                ),
+                Wrap(
+                  spacing: LSpace.s2,
+                  children: [
+                    for (final each in _part.cases)
+                      LChip(
+                        label: each.label,
+                        selected: each == example,
+                        onChanged: (_) => _open(each),
+                      ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(
+                    top: LSpace.s1,
+                    bottom: LSpace.s5,
+                  ),
+                  child: Text(
+                    example?.when ?? 'Your own mix of the options below.',
+                    style: muted,
+                  ),
+                ),
+                _Section('About', [Text(_part.about, style: muted)]),
+                if (_part.options.isNotEmpty)
+                  _Section('Options', _options(muted)),
+                _Section('Code', [CodeView(_part.code(_values))]),
+                if (_part.why case final why?)
+                  LNotice(title: 'Why it works this way', message: why),
+                // The dock has no room for it beside a component.
+                if (inDock && next != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: LSpace.s5),
+                    child: LGroup(
+                      children: [
+                        LRow(
+                          title: 'Next component',
+                          chevron: true,
+                          onPressed: next,
+                        ),
+                      ],
+                    ),
                   ),
               ],
             ),
-            Text(
-              example?.when ?? 'Your own mix of the options below.',
-              style: muted,
-            ),
-          ]),
-          if (_part.options.isNotEmpty) _Section('Options', _options(muted)),
-          _Section('Code', [CodeView(code)]),
-          if (_part.why case final why?)
-            LNotice(title: 'Why it works this way', message: why),
+          ),
         ],
       ),
     );
@@ -202,28 +286,118 @@ class _Section extends StatelessWidget {
 }
 
 /// Where the live component stands. It stays in sight while options change.
-class _Stage extends StatelessWidget {
-  const _Stage({required this.child});
+class _Stage extends StatefulWidget {
+  const _Stage({this.line, required this.child});
 
+  final Widget? line;
   final Widget child;
 
   @override
+  State<_Stage> createState() => _StageState();
+}
+
+class _StageState extends State<_Stage> {
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
-    final free = media.size.height - media.viewInsets.bottom;
-    // The title and the dock keep their height on a small phone.
-    final walking = Luwes.densityOf(context) == LDensity.walking;
-    final most = math.min(free * 0.42, free - (walking ? 480 : 400));
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: Luwes.cornersOf(context),
-        border: Border.all(color: Luwes.of(context).colors.line, width: 2),
+    final colors = Luwes.of(context).colors;
+    final corners = Luwes.cornersOf(context);
+    return ColoredBox(
+      // The page slides below it.
+      color: colors.surface,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(LSpace.s4, 0, LSpace.s4, LSpace.s3),
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            borderRadius: corners,
+            border: Border.all(color: colors.line, width: 2),
+          ),
+          child: ClipRRect(
+            borderRadius: corners,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ?widget.line,
+                Flexible(
+                  child: ScrollConfiguration(
+                    behavior: ScrollConfiguration.of(context)
+                        .copyWith(scrollbars: false),
+                    // Always visible, so that nothing below the edge is missed.
+                    child: RawScrollbar(
+                      controller: _scroll,
+                      thumbVisibility: true,
+                      thumbColor: colors.lineStrong,
+                      thickness: 6,
+                      radius: const Radius.circular(3),
+                      mainAxisMargin: LSpace.s3,
+                      crossAxisMargin: LSpace.s1,
+                      child: SingleChildScrollView(
+                        controller: _scroll,
+                        padding: const EdgeInsets.all(LSpace.s4),
+                        child: Center(heightFactor: 1, child: widget.child),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: math.max(most, 96)),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(LSpace.s4),
-          child: Center(heightFactor: 1, child: child),
+    );
+  }
+}
+
+/// Says what the component called last. It lights up for a moment on every
+/// call, so that no press goes unanswered.
+class _Line extends StatelessWidget {
+  const _Line(this.text, {this.call = 0});
+
+  final String text;
+
+  /// The number of the call, or 0 before the first one.
+  final int call;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Luwes.of(context);
+    final colors = theme.colors;
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(call),
+      tween: Tween(begin: call == 0 ? 1 : 0, end: 1),
+      duration: const Duration(milliseconds: 500),
+      builder: (context, passed, _) => ColoredBox(
+        color: passed < 1 ? colors.active : colors.surfaceSunken,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: LSpace.s4,
+            vertical: LSpace.s2,
+          ),
+          child: Semantics(
+            liveRegion: call > 0,
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.type.caption.copyWith(
+                fontWeight: call > 0 ? FontWeight.w700 : null,
+                color: passed < 1
+                    ? colors.onActive
+                    : call > 0
+                    ? colors.ink
+                    : colors.inkMuted,
+              ),
+            ),
+          ),
         ),
       ),
     );

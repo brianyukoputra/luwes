@@ -126,7 +126,7 @@ final actionParts = PartGroup('Actions', [
       icon: LIcons.all[v.text('icon')]!,
       label: v.text('label'),
       danger: v.on('danger'),
-      onPressed: v.on('onPressed') ? () {} : null,
+      onPressed: v.callback('onPressed'),
     ),
     code: (v) => call('LIconButton', [
       'icon: LIcons.${v.text('icon')}',
@@ -141,7 +141,7 @@ final actionParts = PartGroup('Actions', [
   Part(
     name: 'LFan',
     about: 'Opens two to four choices around the thumb.',
-    inDock: true,
+    place: Place.dock,
     options: const [
       Words('label', 'What the button does', 'New'),
       Amount(
@@ -168,7 +168,11 @@ final actionParts = PartGroup('Actions', [
       label: v.text('label'),
       items: [
         for (final (label, icon, _) in _choices.take(v.number('items')))
-          LFanItem(label, icon, onPressed: () {}),
+          LFanItem(
+            label,
+            icon,
+            onPressed: () => v.called('onPressed() of $label'),
+          ),
       ],
     ),
     code: (v) => call('LFan', [
@@ -218,7 +222,7 @@ final actionParts = PartGroup('Actions', [
               label: label,
               icon: icon,
               danger: i == 0 && v.on('danger'),
-              onPressed: () {},
+              onPressed: () => v.called('onPressed() of $label'),
             ),
         ],
       ),
@@ -254,6 +258,7 @@ class _LiveButtonState extends State<_LiveButton> {
   Timer? _timer;
 
   Future<void> _work() {
+    widget.values.called('onPressed()');
     final done = Completer<void>();
     _progress.value = 0;
     _timer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
@@ -290,8 +295,7 @@ class _LiveButtonState extends State<_LiveButton> {
       expand: v.on('expand'),
       onPressed: switch (v.text('onPressed')) {
         'future' => _work,
-        'null' => null,
-        _ => () {},
+        _ => v.callback('onPressed'),
       },
     );
     if (v.text('constructor') != '.active') return button;

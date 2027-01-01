@@ -1,19 +1,36 @@
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:luwes/luwes.dart';
 
+import '../copy.dart';
+
 /// Every icon with its name.
-class IconsScreen extends StatelessWidget {
+class IconsScreen extends StatefulWidget {
   const IconsScreen({super.key});
+
+  @override
+  State<IconsScreen> createState() => _IconsScreenState();
+}
+
+class _IconsScreenState extends State<IconsScreen> {
+  String _said = '${LIcons.all.length} line icons. Press one to copy its name.';
+
+  Future<void> _press(String name) async {
+    final copied = await copy('LIcons.$name');
+    if (!mounted) return;
+    setState(() => _said = copied ? 'Copied LIcons.$name' : 'LIcons.$name');
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Luwes.of(context);
     return LScreen(
       title: 'LIcons',
-      header: Text(
-        '${LIcons.all.length} line icons. Press one to copy its name.',
-        style: theme.type.body.copyWith(color: theme.colors.inkMuted),
+      header: Semantics(
+        liveRegion: true,
+        child: Text(
+          _said,
+          style: theme.type.body.copyWith(color: theme.colors.inkMuted),
+        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(LSpace.s4, 0, LSpace.s4, LSpace.s6),
@@ -29,9 +46,7 @@ class IconsScreen extends StatelessWidget {
                     LIconButton(
                       icon: icon,
                       label: name,
-                      onPressed: () => Clipboard.setData(
-                        ClipboardData(text: 'LIcons.$name'),
-                      ),
+                      onPressed: () => _press(name),
                     ),
                     ExcludeSemantics(
                       child: Text(

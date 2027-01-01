@@ -189,6 +189,67 @@ void main() {
     expect(find.text('Your own mix of the options below.'), findsOneWidget);
   });
 
+  testWidgets('a tall component makes room when the page scrolls', (
+    tester,
+  ) async {
+    final part = parts.firstWhere((part) => part.name == 'LForm');
+    await start(tester, PartScreen(part), size: const Size(390, 664));
+    final page = find.byType(CustomScrollView);
+    final chip = named<LChip>('Two fields', (chip) => chip.label);
+    double casesAt() => tester.getRect(find.text('Cases')).top;
+
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+    final whole = casesAt();
+    expect(find.text('Save client').hitTestable(), findsOneWidget);
+
+    // The options slide below what is left of the component.
+    await tester.drag(page, const Offset(0, -260));
+    await tester.pumpAndSettle();
+    expect(casesAt(), lessThan(whole));
+    expect(find.text('Client name').hitTestable(), findsOneWidget);
+    expect(find.text('Save client').hitTestable(), findsNothing);
+
+    // Opening a case shows all of it again.
+    tester.widget<LChip>(chip).onChanged!(true);
+    await tester.pumpAndSettle();
+    expect(casesAt(), whole);
+    expect(find.text('Save client').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('the sample app works like a real one', (tester) async {
+    await start(tester, PartScreen(parts.first), size: const Size(430, 932));
+    Future<void> press(String label) async {
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+    }
+
+    // The picture opens it too.
+    await tester.tap(find.byType(FittedBox).first);
+    await tester.pumpAndSettle();
+    await press('Close');
+    await press('Open');
+    await press('Search');
+    await tester.enterText(find.byType(EditableText), 'har');
+    await tester.pumpAndSettle();
+    expect(find.byType(LRow), findsOneWidget);
+    await press('Harbor Library');
+    expect(find.text('Remind'), findsOneWidget);
+    await press('Back');
+    await press('Search');
+    expect(find.byType(LRow), findsNWidgets(5));
+
+    await press('New');
+    await press('Save client');
+    expect(find.text('Enter the client name'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText).first, 'Aspen Bakery');
+    await press('Save client');
+    expect(find.text('Aspen Bakery'), findsOneWidget);
+
+    await press('Close');
+    expect(find.byType(PartScreen), findsOneWidget);
+  });
+
   testWidgets('shows every icon', (tester) async {
     await start(tester, const IconsScreen());
     expect(find.byType(LIconButton), findsNWidgets(LIcons.all.length));

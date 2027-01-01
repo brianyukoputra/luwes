@@ -25,8 +25,12 @@ final feedbackParts = PartGroup('Feedback', [
     show: (context, v) => LButton.danger(
       label: 'Delete invoice',
       icon: LIcons.trash,
-      onPressed: () =>
-          LUndo.show(context, message: v.text('message'), onUndo: () {}),
+      onPressed: () => LUndo.show(
+        context,
+        message: v.text('message'),
+        onUndo: () => v.called('onUndo()'),
+        onExpired: v.callback('onExpired'),
+      ),
     ),
     code: (v) => call('LUndo.show', [
       'context',
@@ -63,6 +67,8 @@ final feedbackParts = PartGroup('Feedback', [
         'onCancel': false,
       }),
     ],
+    idle: (v) =>
+        v.on('onCancel') ? 'Cancel appears after 10 seconds.' : onlyToRead(v),
     show: (context, v) => _LiveProgress(v),
     code: (v) => call('LProgress', [
       arg('label', quote(v.text('label'))),
@@ -110,12 +116,16 @@ final feedbackParts = PartGroup('Feedback', [
         'action': true,
       }),
     ],
+    idle: ifAction,
     show: (context, v) => LNotice(
       title: v.maybe('title'),
       message: v.text('message'),
       tone: LTone.values.byName(v.text('tone')),
       action: v.on('action')
-          ? LButton.quiet(label: 'Try again', onPressed: () {})
+          ? LButton.quiet(
+              label: 'Try again',
+              onPressed: () => v.called('onPressed()'),
+            )
           : null,
     ),
     code: (v) => call('LNotice', [
@@ -138,6 +148,7 @@ final feedbackParts = PartGroup('Feedback', [
       Case('One row', 'More at the end of a list.', {'rows': 1}),
       Case('A long list', 'Fills the screen.', {'rows': 6}),
     ],
+    idle: onlyToRead,
     show: (context, v) =>
         LSkeleton(label: v.text('label'), rows: v.number('rows')),
     code: (v) => call('LSkeleton', [
@@ -183,6 +194,11 @@ class _LiveProgressState extends State<_LiveProgress>
     _work.forward(from: 0);
   }
 
+  void _cancel() {
+    widget.values.called('onCancel()');
+    _restart();
+  }
+
   @override
   void dispose() {
     _work.dispose();
@@ -201,7 +217,7 @@ class _LiveProgressState extends State<_LiveProgress>
           key: ValueKey(_round),
           label: v.text('label'),
           value: v.on('value') ? _work.value : null,
-          onCancel: v.on('onCancel') ? _restart : null,
+          onCancel: v.on('onCancel') ? _cancel : null,
         ),
       ),
     );

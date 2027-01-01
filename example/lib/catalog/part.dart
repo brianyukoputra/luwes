@@ -11,7 +11,8 @@ class Part {
     required this.show,
     required this.code,
     this.why,
-    this.inDock = false,
+    this.place = Place.stage,
+    this.idle = pressIt,
   });
 
   /// What it is called in code.
@@ -35,8 +36,38 @@ class Part {
   /// The finding behind it, if there is one.
   final String? why;
 
-  /// Whether it belongs at the bottom of the screen and is shown there.
-  final bool inDock;
+  /// Where the live component stands on its page.
+  final Place place;
+
+  /// What the page says until the component calls something.
+  final String Function(Values values) idle;
+}
+
+/// For components that are pressed or changed.
+String pressIt(Values v) {
+  for (final name in const ['onPressed', 'onChanged']) {
+    if (v.off(name)) return 'Disabled, because $name is null.';
+  }
+  return 'Press it to see what it calls.';
+}
+
+/// For components without anything to press.
+String onlyToRead(Values _) => 'Only to read. There is nothing to press.';
+
+/// For components that only have a button with the option `action`.
+String ifAction(Values v) => v.on('action') ? pressIt(v) : onlyToRead(v);
+
+/// Where a live component stands on its page.
+enum Place {
+  /// At the top, in sight while the options change.
+  stage,
+
+  /// At the bottom, because that is where it belongs on a screen.
+  dock,
+
+  /// At the top as a small picture that opens at full size, because it is a
+  /// whole screen.
+  screen,
 }
 
 /// Components that belong together.
@@ -110,15 +141,20 @@ final class Note extends Option {
 }
 
 /// What every option of a component is set to.
+@immutable
 class Values {
   /// The defaults of [options], with [changes] on top.
   Values(List<Option> options, [Map<String, Object> changes = const {}])
-    : this._({
-        for (final option in options) option.name: ?_startOf(option),
-        ...changes,
-      }, (_, _) {});
+    : this._(
+        {
+          for (final option in options) option.name: ?_startOf(option),
+          ...changes,
+        },
+        (_, _) {},
+        (_) {},
+      );
 
-  const Values._(this._all, this.set);
+  const Values._(this._all, this._set, this.tell);
 
   static Object? _startOf(Option option) => switch (option) {
     Flag() => option.start,
@@ -129,13 +165,17 @@ class Values {
   };
 
   final Map<String, Object> _all;
+  final void Function(String name, Object value) _set;
 
-  /// Changes one option, for components that change a value themselves.
-  final void Function(String name, Object value) set;
+  /// Says on the page what the component just did.
+  final void Function(String what) tell;
 
   bool on(String name) => _all[name]! as bool;
   String text(String name) => _all[name]! as String;
   int number(String name) => _all[name]! as int;
+
+  /// Whether a callback is set to null.
+  bool off(String name) => _all[name] == false || _all[name] == 'null';
 
   /// The text, or null when it is empty.
   String? maybe(String name) => text(name).isEmpty ? null : text(name);
@@ -143,13 +183,36 @@ class Values {
   /// The text as Dart code, or null when it is empty.
   String? quoted(String name) => maybe(name) == null ? null : quote(text(name));
 
+  /// A callback that tells the page it was called, or null when it is off.
+  VoidCallback? callback(String name) =>
+      off(name) ? null : () => called('$name()');
+
+  /// Tells the page that the component called [what], such as `onPressed()`.
+  void called(String what) => tell('Called $what');
+
+  /// Changes an option the way the component asked for with [call].
+  void change(String name, Object value, {String call = 'onChanged'}) {
+    _set(name, value);
+    called('$call(${value is String ? quote(value) : value})');
+  }
+
   Values changed(String name, Object value) =>
-      Values._({..._all, name: value}, set);
+      Values._({..._all, name: value}, _set, tell);
 
-  Values bound(void Function(String name, Object value) set) =>
-      Values._(_all, set);
+  /// The same values, for a component that is live on a page.
+  Values bound(
+    void Function(String name, Object value) set,
+    void Function(String what) tell,
+  ) => Values._(_all, set, tell);
 
-  bool matches(Values other) => mapEquals(_all, other._all);
+  @override
+  bool operator ==(Object other) =>
+      other is Values && mapEquals(_all, other._all);
+
+  @override
+  int get hashCode => Object.hashAllUnordered([
+    for (final MapEntry(:key, :value) in _all.entries) Object.hash(key, value),
+  ]);
 }
 
 /// A Dart string.

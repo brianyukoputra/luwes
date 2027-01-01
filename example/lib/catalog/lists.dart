@@ -38,15 +38,19 @@ final listParts = PartGroup('Lists', [
       note: v.maybe('note'),
       children: [
         for (final (title, _, value) in _rows.take(v.number('children')))
-          LRow(title: title, value: value),
+          LRow(
+            title: title,
+            value: value,
+            onPressed: () => v.called('onPressed() of $title'),
+          ),
       ],
     ),
     code: (v) => call('LGroup', [
       arg('title', v.quoted('title')),
       arg('note', v.quoted('note')),
       'children: ${items([
-        for (final (title, _, value) in _rows.take(v.number('children'))) call('LRow', ["title: '$title'", 'value: ${quote(value)}']),
-      ], constant: true)}',
+        for (final (title, _, value) in _rows.take(v.number('children'))) call('LRow', ["title: '$title'", 'value: ${quote(value)}', 'onPressed: open']),
+      ])}',
     ]),
   ),
   Part(
@@ -105,11 +109,11 @@ final listParts = PartGroup('Lists', [
                   icon: LIcons.trash,
                   label: 'Delete ${v.text('title')}',
                   danger: true,
-                  onPressed: () {},
+                  onPressed: () => v.called('onPressed() of the button'),
                 )
               : null,
           chevron: v.on('chevron'),
-          onPressed: v.on('onPressed') ? () {} : null,
+          onPressed: v.callback('onPressed'),
         ),
       ],
     ),
@@ -151,6 +155,7 @@ final listParts = PartGroup('Lists', [
       }),
       Case('Large', 'At the top of a profile.', {'size': 84}),
     ],
+    idle: onlyToRead,
     show: (context, v) =>
         LAvatar(v.text('name'), size: v.number('size').toDouble()),
     code: (v) => call('LAvatar', [
@@ -182,6 +187,7 @@ final listParts = PartGroup('Lists', [
         'tone': 'danger',
       }),
     ],
+    idle: onlyToRead,
     show: (context, v) =>
         LBadge(v.text('label'), tone: LTone.values.byName(v.text('tone'))),
     code: (v) => call('LBadge', [
@@ -215,7 +221,7 @@ final listParts = PartGroup('Lists', [
       Case('Nothing found', 'Offers a way out.', {
         'icon': 'search',
         'title': 'Nothing found',
-        'message': 'No client is called that. Check the spelling.',
+        'message': 'No client is called that.',
         'action': true,
       }),
       Case('All done', 'Being empty is good news.', {
@@ -224,12 +230,16 @@ final listParts = PartGroup('Lists', [
         'message': 'New invoices will be listed here.',
       }),
     ],
+    idle: ifAction,
     show: (context, v) => LEmpty(
       icon: LIcons.all[v.text('icon')]!,
       title: v.text('title'),
       message: v.text('message'),
       action: v.on('action')
-          ? LButton.quiet(label: 'Show all', onPressed: () {})
+          ? LButton.quiet(
+              label: 'Show all',
+              onPressed: () => v.called('onPressed()'),
+            )
           : null,
     ),
     code: (v) => call('LEmpty', [

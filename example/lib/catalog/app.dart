@@ -2,14 +2,14 @@ import 'package:flutter/widgets.dart';
 import 'package:luwes/luwes.dart';
 
 import '../settings.dart';
-import 'layout.dart';
 import 'part.dart';
-import 'small_screen.dart';
+import 'sample.dart';
 
 final appParts = PartGroup('App', [
   Part(
     name: 'LuwesApp',
     about: 'An app that uses only Luwes, and the settings for all of it.',
+    place: Place.screen,
     options: const [
       Pick('theme', 'Colors and text styles. Spice if you leave it out', [
         'Spice',
@@ -52,11 +52,7 @@ final appParts = PartGroup('App', [
       strings: v.on('strings')
           ? const LStrings(back: 'Atrás', filter: 'Filtrar', search: 'Buscar')
           : const LStrings(),
-      child: SmallScreen(
-        child: sampleScreen(
-          Values(layoutParts.parts.first.options, const {'tools': 1}),
-        ),
-      ),
+      child: SampleApp(Values(frameOptions)),
     ),
     code: (v) =>
         'void main() => ${call('runApp', [
@@ -90,6 +86,7 @@ final appParts = PartGroup('App', [
             'dashed one what is out of easy reach.',
       ),
     ],
+    idle: (_) => 'Turn it on to see it over this page.',
     show: (context, v) {
       final scope = SettingsScope.of(context);
       return LGroup(
@@ -140,6 +137,7 @@ final appParts = PartGroup('App', [
         'ink': 'A9B4B8',
       }),
     ],
+    idle: (v) => _themeOf(v).$1 == null ? onlyToRead(v) : pressIt(v),
     show: (context, v) => _LiveTheme(v),
     code: (v) => call('LTheme', [
       for (final name in _themeColors)
@@ -163,29 +161,56 @@ String _hex(Values v, String name) {
   return RegExp(r'^[0-9A-F]{6}$').hasMatch(text) ? text : '000000';
 }
 
-class _LiveTheme extends StatelessWidget {
+/// The theme of the typed colors, or what is hard to read in it.
+(LTheme?, List<String>) _themeOf(Values v) {
+  final [surface, ink, action, active] = [
+    for (final name in _themeColors)
+      Color(int.parse('FF${_hex(v, name)}', radix: 16)),
+  ];
+  try {
+    final theme = LTheme(
+      surface: surface,
+      ink: ink,
+      action: action,
+      active: active,
+    );
+    return (theme, const []);
+  } on AssertionError catch (error) {
+    final lines = '${error.message}'.split('\n');
+    return (
+      null,
+      [
+        for (final line in lines)
+          if (line.contains(':1')) line,
+      ],
+    );
+  }
+}
+
+class _LiveTheme extends StatefulWidget {
   const _LiveTheme(this.values);
 
   final Values values;
 
   @override
+  State<_LiveTheme> createState() => _LiveThemeState();
+}
+
+class _LiveThemeState extends State<_LiveTheme> {
+  bool _unpaid = true;
+
+  @override
   Widget build(BuildContext context) {
-    final [surface, ink, action, active] = [
-      for (final name in _themeColors)
-        Color(int.parse('FF${_hex(values, name)}', radix: 16)),
-    ];
-    final LTheme theme;
-    try {
-      theme = LTheme(
-        surface: surface,
-        ink: ink,
-        action: action,
-        active: active,
-      );
-    } on AssertionError catch (error) {
+    final v = widget.values;
+    final (theme, problems) = _themeOf(v);
+    if (theme == null) {
+      final more = problems.length - 3;
       return LNotice(
         title: 'These colors are hard to read together',
-        message: '${error.message}',
+        message: [
+          ...problems.take(3),
+          if (more > 0) 'and $more more pairs',
+        ].join('\n'),
         tone: LTone.danger,
       );
     }
@@ -213,9 +238,22 @@ class _LiveTheme extends StatelessWidget {
                   runSpacing: LSpace.s2,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    LButton(label: 'Send', onPressed: () {}),
-                    LButton.quiet(label: 'Later', onPressed: () {}),
-                    LChip(label: 'Unpaid', selected: true, onChanged: (_) {}),
+                    LButton(
+                      label: 'Send',
+                      onPressed: () => v.called('onPressed() of Send'),
+                    ),
+                    LButton.quiet(
+                      label: 'Later',
+                      onPressed: () => v.called('onPressed() of Later'),
+                    ),
+                    LChip(
+                      label: 'Unpaid',
+                      selected: _unpaid,
+                      onChanged: (on) {
+                        setState(() => _unpaid = on);
+                        v.called('onChanged($on)');
+                      },
+                    ),
                     const LBadge('Paid', tone: LTone.success),
                   ],
                 ),

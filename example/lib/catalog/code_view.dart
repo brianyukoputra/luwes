@@ -1,12 +1,25 @@
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:luwes/luwes.dart';
 
+import '../copy.dart';
+
 /// Dart code on a card, with a button to copy it.
-class CodeView extends StatelessWidget {
+class CodeView extends StatefulWidget {
   const CodeView(this.code, {super.key});
 
   final String code;
+
+  @override
+  State<CodeView> createState() => _CodeViewState();
+}
+
+class _CodeViewState extends State<CodeView> {
+  bool _refused = false;
+
+  Future<void> _copy() async {
+    final copied = await copy(widget.code);
+    if (mounted) setState(() => _refused = !copied);
+  }
 
   static final RegExp _pieces = RegExp(
     r"(?<text>'(?:\\.|[^'\\])*')"
@@ -16,6 +29,7 @@ class CodeView extends StatelessWidget {
 
   /// Colors texts and types, and quiets the names of parameters.
   TextSpan _color(LColors colors) {
+    final code = widget.code;
     final spans = <TextSpan>[];
     var at = 0;
     for (final match in _pieces.allMatches(code)) {
@@ -74,10 +88,15 @@ class CodeView extends StatelessWidget {
         LButton.quiet(
           label: 'Copy code',
           icon: LIcons.copy,
-          doneLabel: 'Copied',
+          doneLabel: _refused ? null : 'Copied',
           expand: true,
-          onPressed: () => Clipboard.setData(ClipboardData(text: code)),
+          onPressed: _copy,
         ),
+        if (_refused)
+          const LNotice(
+            message: 'This browser did not let the page copy the code.',
+            tone: LTone.warning,
+          ),
       ],
     );
   }

@@ -23,18 +23,22 @@ final sheetParts = PartGroup('Sheets', [
     ],
     show: (context, v) => LButton.quiet(
       label: 'Open the sheet',
-      onPressed: () => showLSheet<void>(
-        context,
-        title: v.text('title'),
-        closeLabel: v.maybe('closeLabel'),
-        primary: v.on('primary')
-            ? (context) => LButton(
-                label: 'Send',
-                onPressed: () => Navigator.of(context).pop(),
-              )
-            : null,
-        builder: (context) => const _Filters(),
-      ),
+      onPressed: () {
+        showLSheet<String>(
+          context,
+          title: v.text('title'),
+          closeLabel: v.maybe('closeLabel'),
+          primary: v.on('primary')
+              ? (context) => LButton(
+                  label: 'Send',
+                  onPressed: () => Navigator.of(context).pop('sent'),
+                )
+              : null,
+          builder: (context) => const _Filters(),
+        ).then((answer) {
+          v.tell('Closed with ${answer == null ? 'null' : quote(answer)}');
+        });
+      },
     ),
     code: (v) => call('showLSheet<void>', [
       'context',
@@ -75,15 +79,17 @@ final sheetParts = PartGroup('Sheets', [
     ],
     show: (context, v) => LButton.quiet(
       label: 'Ask',
-      onPressed: () => showLConfirm(
-        context,
-        title: v.text('title'),
-        consequence: v.text('consequence'),
-        confirmLabel: v.text('confirmLabel'),
-        cancelLabel: v.maybe('cancelLabel'),
-        danger: v.on('danger'),
-        wait: Duration(seconds: v.number('wait')),
-      ),
+      onPressed: () {
+        showLConfirm(
+          context,
+          title: v.text('title'),
+          consequence: v.text('consequence'),
+          confirmLabel: v.text('confirmLabel'),
+          cancelLabel: v.maybe('cancelLabel'),
+          danger: v.on('danger'),
+          wait: Duration(seconds: v.number('wait')),
+        ).then((sure) => v.tell('Completed with $sure'));
+      },
     ),
     code: (v) =>
         'final sure = await ${call('showLConfirm', ['context', arg('title', quote(v.text('title'))), arg('consequence', quote(v.text('consequence'))), arg('confirmLabel', quote(v.text('confirmLabel'))), arg('cancelLabel', v.quoted('cancelLabel')), if (v.on('danger')) 'danger: true', if (v.number('wait') != 1) 'wait: const Duration(seconds: ${v.number('wait')})'])};',

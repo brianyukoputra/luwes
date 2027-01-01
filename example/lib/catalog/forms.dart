@@ -33,8 +33,12 @@ final formParts = PartGroup('Forms', [
       Case('One field', 'Press Save while it is empty.'),
       Case('Two fields', 'Focus goes to the first wrong one.', {'fields': 2}),
     ],
+    idle: (_) => 'onSubmit waits until every field is right.',
     show: (context, v) => LForm(
-      onSubmit: () => Future<void>.delayed(const Duration(seconds: 2)),
+      onSubmit: () {
+        v.called('onSubmit()');
+        return Future<void>.delayed(const Duration(seconds: 2));
+      },
       builder: (context, submit) => Column(
         spacing: LSpace.s4,
         children: [
@@ -137,6 +141,11 @@ final formParts = PartGroup('Forms', [
         'lines': 3,
       }),
     ],
+    idle: (v) => !v.on('enabled')
+        ? 'Disabled, because enabled is false.'
+        : v.on('readOnly')
+        ? 'Only to read and copy.'
+        : 'Type in it to see what it calls.',
     show: (context, v) => LField(
       // Some options only count when the field is made.
       key: ValueKey('${v.on('secret')} ${v.on('validate')}'),
@@ -156,6 +165,8 @@ final formParts = PartGroup('Forms', [
       secret: v.on('secret'),
       readOnly: v.on('readOnly'),
       enabled: v.on('enabled'),
+      onChanged: (text) =>
+          v.called('onChanged(${v.on('secret') ? '…' : quote(text)})'),
     ),
     code: (v) => call('LField', [
       arg('label', quote(v.text('label'))),
@@ -203,7 +214,7 @@ final formParts = PartGroup('Forms', [
           label: v.text('label'),
           hint: v.maybe('hint'),
           value: v.on('value'),
-          onChanged: v.on('onChanged') ? (on) => v.set('value', on) : null,
+          onChanged: v.on('onChanged') ? (on) => v.change('value', on) : null,
         ),
       ],
     ),
@@ -235,7 +246,7 @@ final formParts = PartGroup('Forms', [
           label: v.text('label'),
           hint: v.maybe('hint'),
           value: v.on('value'),
-          onChanged: v.on('onChanged') ? (on) => v.set('value', on) : null,
+          onChanged: v.on('onChanged') ? (on) => v.change('value', on) : null,
         ),
       ],
     ),
@@ -276,7 +287,7 @@ final formParts = PartGroup('Forms', [
           LOption(value, label, hint: v.on('hint') ? hint : null),
       ],
       value: v.text('value') == 'null' ? null : v.text('value'),
-      onChanged: v.on('onChanged') ? (value) => v.set('value', value) : null,
+      onChanged: v.on('onChanged') ? (value) => v.change('value', value) : null,
     ),
     code: (v) => call('LChoice<String>', [
       arg('title', v.quoted('title')),
@@ -313,7 +324,7 @@ final formParts = PartGroup('Forms', [
         for (final (i, label) in _segments(v).indexed) LOption(i, label),
       ],
       value: v.number('value').clamp(0, v.number('options') - 1),
-      onChanged: v.on('onChanged') ? (value) => v.set('value', value) : null,
+      onChanged: v.on('onChanged') ? (value) => v.change('value', value) : null,
     ),
     code: (v) => call('LSegments<int>', [
       arg('label', v.quoted('label')),
@@ -341,7 +352,7 @@ final formParts = PartGroup('Forms', [
     show: (context, v) => LChip(
       label: v.text('label'),
       selected: v.on('selected'),
-      onChanged: v.on('onChanged') ? (on) => v.set('selected', on) : null,
+      onChanged: v.on('onChanged') ? (on) => v.change('selected', on) : null,
     ),
     code: (v) => call('LChip', [
       arg('label', quote(v.text('label'))),
@@ -394,7 +405,7 @@ final formParts = PartGroup('Forms', [
           step: v.number('step'),
           format: v.on('format') ? (value) => '$value days' : null,
           onChanged: v.on('onChanged')
-              ? (value) => v.set('value', value)
+              ? (value) => v.change('value', value)
               : null,
         ),
       ],
@@ -451,7 +462,7 @@ final formParts = PartGroup('Forms', [
       steps: v.number('steps') == 0 ? null : v.number('steps'),
       format: v.on('format') ? (value) => '${value.round()}%' : null,
       onChanged: v.on('onChanged')
-          ? (value) => v.set('value', value.round())
+          ? (value) => v.change('value', value.round())
           : null,
     ),
     code: (v) => call('LSlider', [
