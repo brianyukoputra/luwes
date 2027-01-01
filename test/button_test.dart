@@ -84,6 +84,19 @@ void main() {
     expect(find.text('Send invoice'), findsOneWidget);
   });
 
+  testWidgets('can lose its done label while it shows', (tester) async {
+    Widget button(String? doneLabel) =>
+        LButton(label: 'Copy', doneLabel: doneLabel, onPressed: () async {});
+    await show(tester, button('Copied'));
+    await tester.tap(find.byType(LButton));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Copied'), findsOneWidget);
+    await show(tester, button(null));
+    expect(find.text('Copy'), findsOneWidget);
+    await tester.pump(LButton.doneFor);
+  });
+
   testWidgets('known progress is written as a percentage', (tester) async {
     final progress = ValueNotifier(0.2);
     addTearDown(progress.dispose);

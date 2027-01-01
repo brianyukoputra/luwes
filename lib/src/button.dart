@@ -207,7 +207,9 @@ class _LButtonState extends State<LButton> {
     final walking = Luwes.densityOf(context) == LDensity.walking;
     final paint = _paint(theme.colors);
     final still = lessMotion(context);
-    final done = _phase == _Phase.done;
+    final doneLabel = widget.doneLabel;
+    // The app may take the word away while it shows.
+    final done = _phase == _Phase.done && doneLabel != null;
     final busy = _phase == _Phase.working && _slow;
 
     Widget label(String text) => Text(
@@ -233,7 +235,7 @@ class _LButtonState extends State<LButton> {
         busy
             ? widget.busyLabel ?? widget.label
             : done
-            ? widget.doneLabel!
+            ? doneLabel
             : widget.label,
       );
     }
